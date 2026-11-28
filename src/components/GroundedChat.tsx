@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AirQualitySnapshot,
   FallbackReason,
@@ -37,29 +37,54 @@ interface GroundedChatProps {
   className?: string;
 }
 
-function TypingDotsIndicator() {
+function TypingDotsIndicator({
+  shouldReduceMotion,
+}: {
+  shouldReduceMotion: boolean | null;
+}) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      className="flex items-center gap-2.5 text-xs text-ink-secondary py-2"
+      className="rounded-lg border border-subtle bg-canvas px-3.5 py-3 space-y-2 overflow-hidden"
     >
-      <span className="inline-flex items-center gap-1" aria-hidden="true">
-        {[0, 1, 2].map((idx) => (
-          <motion.span
-            key={idx}
-            animate={{ y: [0, -3, 0], opacity: [0.45, 1, 0.45] }}
-            transition={{
-              duration: 0.9,
-              repeat: Infinity,
-              delay: idx * 0.16,
-              ease: "easeInOut",
-            }}
-            className="w-1.5 h-1.5 rounded-full bg-accent"
-          />
-        ))}
-      </span>
-      <span>Consulting grounded atmospheric telemetry...</span>
+      <div className="flex items-center gap-2.5 text-xs text-ink-secondary">
+        <span className="inline-flex items-center gap-1" aria-hidden="true">
+          {[0, 1, 2].map((idx) => (
+            <motion.span
+              key={idx}
+              animate={
+                shouldReduceMotion
+                  ? undefined
+                  : { y: [0, -3, 0], opacity: [0.45, 1, 0.45] }
+              }
+              transition={
+                shouldReduceMotion
+                  ? undefined
+                  : {
+                      duration: 0.9,
+                      repeat: Infinity,
+                      delay: idx * 0.16,
+                      ease: "easeInOut",
+                    }
+              }
+              className="w-1.5 h-1.5 rounded-full bg-accent"
+            />
+          ))}
+        </span>
+        <span className="font-medium text-ink">Clearing the haze...</span>
+      </div>
+
+      <div
+        aria-hidden="true"
+        className="relative h-1 w-full rounded-full bg-subtle overflow-hidden"
+      >
+        <div
+          className={`absolute inset-y-0 left-0 w-1/2 rounded-full bg-accent/45 ${
+            shouldReduceMotion ? "" : "vayu-shimmer-bar"
+          }`}
+        />
+      </div>
     </motion.div>
   );
 }
@@ -73,6 +98,7 @@ export function GroundedChat({
   onCloseDrawer,
   className = "",
 }: GroundedChatProps) {
+  const shouldReduceMotion = useReducedMotion();
   const [question, setQuestion] = useState("");
   const [internalMessages, setInternalMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -202,7 +228,7 @@ export function GroundedChat({
       className={`bg-surface border border-subtle rounded-xl elevation-2 overflow-hidden flex flex-col min-h-[380px] lg:min-h-0 ${className}`}
     >
       {/* Quiet Frameless Editorial Copilot Header */}
-      <div className="px-5 py-3.5 bg-surface border-b border-subtle flex items-center justify-between gap-2">
+      <div className="px-5 py-3.5 bg-surface border-b border-subtle flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <Sparkles className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
           <div className="min-w-0">
@@ -215,8 +241,11 @@ export function GroundedChat({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-xs font-mono tabular-nums px-2.5 py-1 rounded-md bg-subtle border border-subtle text-ink-secondary">
+        <div className="flex items-center gap-1.5 shrink-0 max-w-full">
+          <span
+            title={`${city} · NAQI ${snapshot.naqi}`}
+            className="text-xs font-mono tabular-nums px-2.5 py-1 rounded-md bg-subtle border border-subtle text-ink-secondary truncate max-w-[140px] sm:max-w-[200px]"
+          >
             {city} · NAQI {snapshot.naqi}
           </span>
 
@@ -270,12 +299,13 @@ export function GroundedChat({
               <div className="grid grid-cols-1 gap-2">
                 {starterQuestions.map((q, idx) => (
                   <motion.button
-                    whileTap={{ scale: 0.99 }}
+                    whileHover={shouldReduceMotion ? undefined : { y: -1 }}
+                    whileTap={{ scale: 0.985 }}
                     key={idx}
                     type="button"
                     disabled={isLoading}
                     onClick={() => handleSubmit(q)}
-                    className="p-3.5 min-h-[44px] text-xs text-ink bg-canvas border border-subtle hover:border-accent hover:bg-accent-wash rounded-lg transition-colors text-left leading-relaxed"
+                    className="p-3.5 min-h-[44px] text-xs text-ink bg-canvas border border-control hover:border-accent hover:bg-accent-wash hover:shadow-level-2 rounded-lg transition-all duration-150 text-left leading-relaxed"
                   >
                     &ldquo;{q}&rdquo;
                   </motion.button>
@@ -294,9 +324,21 @@ export function GroundedChat({
               {messages.map((m) => (
                 <motion.div
                   key={m.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                  initial={
+                    m.sender === "assistant" && !shouldReduceMotion
+                      ? { opacity: 0, y: 8, filter: "blur(6px)" }
+                      : { opacity: 0, y: 8 }
+                  }
+                  animate={
+                    m.sender === "assistant" && !shouldReduceMotion
+                      ? { opacity: 1, y: 0, filter: "blur(0px)" }
+                      : { opacity: 1, y: 0 }
+                  }
+                  transition={
+                    m.sender === "assistant" && !shouldReduceMotion
+                      ? { duration: 0.45, ease: [0.16, 1, 0.3, 1] }
+                      : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }
+                  }
                   className={`flex flex-col ${
                     m.sender === "user" ? "items-end" : "items-start"
                   }`}
@@ -349,12 +391,23 @@ export function GroundedChat({
                           </span>
                           <div className="flex flex-wrap gap-1.5">
                             {m.citedMetrics.map((metric, i) => (
-                              <span
+                              <motion.span
                                 key={i}
+                                initial={
+                                  shouldReduceMotion
+                                    ? false
+                                    : { opacity: 0, y: 4 }
+                                }
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={
+                                  shouldReduceMotion
+                                    ? { duration: 0 }
+                                    : { duration: 0.25, delay: 0.1 + i * 0.05 }
+                                }
                                 className="text-xs font-mono tabular-nums px-2 py-0.5 rounded bg-subtle text-ink border border-subtle"
                               >
                                 {metric}
-                              </span>
+                              </motion.span>
                             ))}
                           </div>
                         </div>
@@ -367,7 +420,7 @@ export function GroundedChat({
           </div>
         )}
 
-        {isLoading && <TypingDotsIndicator />}
+        {isLoading && <TypingDotsIndicator shouldReduceMotion={shouldReduceMotion} />}
 
         {error && (
           <div

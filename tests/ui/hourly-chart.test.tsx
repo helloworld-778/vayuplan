@@ -225,4 +225,40 @@ describe("HourlyExposureChart Component", () => {
     expect(svgHtml).not.toContain("NaN");
     expect(svgHtml).not.toContain("Infinity");
   });
+
+  it("shows hourly PM2.5 slope rate in tooltip, renders edge-clamped quartile X-ticks, and preserves touch selection on pointerLeave", async () => {
+    const rampForecast = createMockForecast(24, (i) => 40 + i * 6);
+    const { container } = render(
+      <HourlyExposureChart
+        hourlyForecast={rampForecast}
+        bestWindow={null}
+        worstWindow={null}
+      />
+    );
+
+    const hit2 = screen.getByTestId("hour-hit-2");
+    fireEvent.pointerEnter(hit2);
+    expect(screen.getByTestId("chart-floating-tooltip")).toBeInTheDocument();
+    expect(screen.getByTestId("chart-tooltip-slope")).toHaveTextContent(
+      "+6.0 µg/m³/hr · Rising"
+    );
+
+    // First and last quartile DOM X-ticks are anchored cleanly at edges
+    const firstTick = container.querySelector('span[style*="left: 0%"]');
+    const lastTick = container.querySelector('span[style*="left: 100%"]');
+    expect(firstTick).toHaveTextContent("00:00");
+    expect(lastTick).toHaveTextContent("23:00");
+
+    // Touch pointerLeave must NOT dismiss tooltip, while mouse leave clears it
+    const scrubber = screen.getByRole("group", {
+      name: /Interactive diurnal air quality scrubber/i,
+    });
+    fireEvent.pointerLeave(scrubber, { pointerType: "touch" });
+    expect(screen.getByTestId("chart-floating-tooltip")).toBeInTheDocument();
+
+    fireEvent.pointerLeave(scrubber, { pointerType: "mouse" });
+    await waitFor(() => {
+      expect(screen.queryByTestId("chart-floating-tooltip")).not.toBeInTheDocument();
+    });
+  });
 });

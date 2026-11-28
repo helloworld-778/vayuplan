@@ -293,6 +293,7 @@ describe("/assistant AI-First Split Cockpit", () => {
     expect(activePresetBtn).toHaveAttribute("aria-pressed", "true");
 
     const combobox = screen.getByRole("combobox", { name: /search indian city/i });
+    expect(combobox).not.toHaveAttribute("aria-controls");
     fireEvent.change(combobox, { target: { value: "ZzzUnknownCity" } });
 
     await waitFor(
@@ -366,5 +367,81 @@ describe("/assistant AI-First Split Cockpit", () => {
       expect(screen.queryByRole("dialog", { name: /ask vayuplan ai copilot/i })).not.toBeInTheDocument();
     });
     expect(backgroundShell).not.toHaveAttribute("inert");
+  });
+
+  it("keeps the active preset LED beacon in neutral loading state until both air-quality and plan resolve", async () => {
+    let resolveDeferredPlan!: (val: Response) => void;
+    const deferredPlanPromise = new Promise<Response>((res) => {
+      resolveDeferredPlan = res;
+    });
+
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.startsWith("/api/air-quality")) {
+        if (url.includes("Bengaluru")) {
+          return new Response(
+            JSON.stringify({
+              ...mockSnapshot,
+              location: {
+                name: "Bengaluru",
+                state: "Karnataka",
+                country: "India",
+                lat: 12.9716,
+                lon: 77.5946,
+              },
+              naqi: 42,
+              category: "Good",
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        return new Response(JSON.stringify(mockSnapshot), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.startsWith("/api/assistant/plan")) {
+        const body = JSON.stringify({ plan: mockPlan, analytics: mockAnalytics });
+        if (url.includes("plan") && fetchMock.mock.calls.some(([u]) => String(u).includes("Bengaluru"))) {
+          return deferredPlanPromise;
+        }
+        return new Response(body, {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ results: [] }), { status: 200 });
+    });
+
+    render(<AssistantPage />);
+
+    const presetsNav = screen.getByRole("navigation", { name: /quick city and persona presets/i });
+    const delhiBtn = within(presetsNav).getByRole("button", { name: /Delhi Corporate Commuter/i });
+    await waitFor(() => {
+      expect(delhiBtn.querySelector("[data-beacon-state]")).toHaveAttribute("data-beacon-state", "poor");
+    });
+
+    const blrBtn = within(presetsNav).getByRole("button", { name: /Bengaluru Student Athlete/i });
+    fireEvent.click(blrBtn);
+
+    // Telemetry resolves immediately to Good, but plan fetch is still pending -> beacon MUST stay neutral loading
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { level: 1, name: /Bengaluru, Karnataka/i })
+      ).toBeInTheDocument();
+    });
+    expect(blrBtn.querySelector("[data-beacon-state]")).toHaveAttribute("data-beacon-state", "loading");
+
+    // Resolve plan fetch -> beacon settles to emerald "good"
+    resolveDeferredPlan(
+      new Response(JSON.stringify({ plan: mockPlan, analytics: mockAnalytics }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    await waitFor(() => {
+      expect(blrBtn.querySelector("[data-beacon-state]")).toHaveAttribute("data-beacon-state", "good");
+    });
   });
 });

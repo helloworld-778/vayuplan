@@ -2,12 +2,14 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Radio, Database, RefreshCw } from "lucide-react";
-import { AirQualitySnapshot, HourlyAirPoint } from "@/types/air-quality";
+import { AirQualitySnapshot, HourlyAirPoint, NaqiCategory } from "@/types/air-quality";
 import { EVALUATOR_PRESETS } from "@/lib/presets";
 import { formatIstTime, getNaqiTheme } from "@/lib/aqi/theme";
+import { AtmosphericLayer } from "@/components/AtmosphericLayer";
 import { RadialNaqiGauge } from "@/components/RadialNaqiGauge";
+import { TelemetryBeacon } from "@/components/TelemetryBeacon";
 import {
   optimizeExposureWindows,
   parseHourFromIso,
@@ -55,6 +57,7 @@ function MiniSoundingSparkline({
   bestWindow: RollingWindow | null;
   accentStroke: string;
 }) {
+  const shouldReduceMotion = useReducedMotion();
   const points = (forecast || []).slice(0, 24);
   if (points.length === 0) {
     return (
@@ -170,12 +173,20 @@ function MiniSoundingSparkline({
 
         {areaPath && <path d={areaPath} fill="url(#landingObsidianFill)" />}
         {linePath && (
-          <path
+          <motion.path
+            key={`${points[0]?.timeIso ?? "empty"}-${points.length}`}
             d={linePath}
             fill="none"
             stroke={accentStroke}
             strokeWidth={2.2}
             strokeLinecap="round"
+            initial={shouldReduceMotion ? false : { pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={
+              shouldReduceMotion
+                ? { duration: 0 }
+                : { duration: 0.75, ease: [0.16, 1, 0.3, 1] }
+            }
           />
         )}
 
@@ -194,7 +205,11 @@ function MiniSoundingSparkline({
   );
 }
 
-export function LiveCitySoundingCard() {
+export function LiveCitySoundingCard({
+  onCategoryChange,
+}: {
+  onCategoryChange?: (category: NaqiCategory | null) => void;
+}) {
   const [activePresetId, setActivePresetId] = useState<string>("delhi-commuter");
   const [snapshot, setSnapshot] = useState<AirQualitySnapshot | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -208,6 +223,7 @@ export function LiveCitySoundingCard() {
     const controller = new AbortController();
     setIsLoading(true);
     setErrorMsg(null);
+    onCategoryChange?.(null);
 
     const loc = activePreset.location;
     fetch(
@@ -226,15 +242,17 @@ export function LiveCitySoundingCard() {
       .then((data) => {
         setSnapshot(data);
         setIsLoading(false);
+        onCategoryChange?.(data.category);
       })
       .catch((err) => {
         if ((err as Error).name === "AbortError") return;
         setErrorMsg((err as Error).message || "Telemetry unavailable.");
         setIsLoading(false);
+        onCategoryChange?.(null);
       });
 
     return () => controller.abort();
-  }, [activePreset, retryCount]);
+  }, [activePreset, retryCount, onCategoryChange]);
 
   const windowSummary = useMemo(() => {
     if (!snapshot) return null;
@@ -243,17 +261,19 @@ export function LiveCitySoundingCard() {
 
   const theme = snapshot ? getNaqiTheme(snapshot.category) : null;
   const CategoryIcon = theme?.icon;
+  const isCitySettled =
+    !isLoading &&
+    !errorMsg &&
+    snapshot !== null &&
+    snapshot.location.name === activePreset.location.name;
 
   return (
     <div className="relative bg-obsidian text-ink-on-dark border border-dark rounded-xl elevation-2 overflow-hidden">
-      {/* Subtle NAQI-Calibrated Obsidian Atmospheric Glow */}
-      {theme && (
-        <div
-          aria-hidden="true"
-          style={{ background: theme.darkAmbientWash }}
-          className="pointer-events-none absolute inset-0"
-        />
-      )}
+      {/* Live AQI-Reactive Obsidian Atmospheric Mist & Light-Ray Backdrop */}
+      <AtmosphericLayer
+        category={isCitySettled ? snapshot.category : null}
+        variant="obsidian"
+      />
 
       {/* Segmented City Switcher */}
       <div className="relative px-4 sm:px-5 pt-4 pb-3 border-b border-dark bg-obsidian-elevated">
@@ -272,7 +292,7 @@ export function LiveCitySoundingCard() {
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => setActivePresetId(id)}
-                className={`relative px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors min-h-[44px] border ${
+                className={`relative px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors min-h-[44px] border flex items-center justify-center gap-2 ${
                   isSelected
                     ? "bg-obsidian text-accent-on-dark border-accent-on-dark"
                     : "bg-transparent text-ink-on-dark-muted border-dark hover:text-ink-on-dark"
@@ -286,7 +306,15 @@ export function LiveCitySoundingCard() {
                     aria-hidden="true"
                   />
                 )}
-                <span className="relative z-10">{preset.location.name}</span>
+                <TelemetryBeacon
+                  isActive={isSelected}
+                  isLoading={isSelected && isLoading}
+                  isReady={isSelected && isCitySettled}
+                  category={isSelected && isCitySettled ? snapshot.category : null}
+                  onDarkSurface={true}
+                  className="relative z-10"
+                />
+                <span className="relative z-10 truncate">{preset.location.name}</span>
               </button>
             );
           })}

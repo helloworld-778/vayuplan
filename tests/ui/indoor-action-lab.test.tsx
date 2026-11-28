@@ -1,6 +1,8 @@
 import React from "react";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { calculateIndoorPm25 } from "@/lib/calculators/indoor-air";
+import { calculatePollutantSubIndex, getNaqiCategory } from "@/lib/aqi/naqi";
 import { IndoorActionLab } from "@/components/IndoorActionLab";
 import { AirQualitySnapshot, HouseholdProfile, AssistantPlanResponse } from "@/types/air-quality";
 import { ComputedAnalytics } from "@/lib/ai/types";
@@ -191,5 +193,67 @@ describe("IndoorActionLab Component", () => {
     expect(gridWrapper).toHaveAttribute("data-open", "true");
     expect(gridWrapper).toHaveAttribute("aria-hidden", "false");
     expect(gridWrapper).not.toHaveAttribute("inert");
+  });
+
+  it("recalculates live simulated indoor PM2.5/NAQI on toggle and triggers Apply to Profile or Reset Simulation", () => {
+    const analytics = createMockAnalytics("SEAL_WINDOWS");
+    const handleApplyProfile = vi.fn();
+
+    render(
+      <IndoorActionLab
+        snapshot={mockSnapshot}
+        profile={mockProfile}
+        plan={mockPlan}
+        analytics={analytics}
+        onApplyProfile={handleApplyProfile}
+      />
+    );
+
+    const expectedBaseline = calculateIndoorPm25(
+      mockSnapshot.pollutants.pm25 ?? 0,
+      mockProfile.windowsState,
+      mockProfile.usesIncenseOrSolidFuel,
+      mockProfile.hasAirPurifier
+    );
+    const expectedSealedNoIncense = calculateIndoorPm25(
+      mockSnapshot.pollutants.pm25 ?? 0,
+      "sealed",
+      false,
+      mockProfile.hasAirPurifier
+    );
+
+    const baselinePm25El = screen.getByTestId("simulated-indoor-pm25");
+    expect(baselinePm25El).toHaveTextContent(`${expectedBaseline} µg/m³`);
+
+    // Stop Incense / Coils + Seal All Windows -> drops simulated PM2.5 significantly
+    fireEvent.click(screen.getByRole("button", { name: /Stop Incense \/ Coils/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Seal All Windows/i }));
+
+    const expectedSealedNaqi = Math.round(
+      calculatePollutantSubIndex("pm25", expectedSealedNoIncense) ?? 0
+    );
+    const expectedSealedCategory = getNaqiCategory(expectedSealedNaqi);
+
+    expect(screen.getByTestId("simulated-indoor-pm25")).toHaveTextContent(
+      `${expectedSealedNoIncense} µg/m³`
+    );
+    expect(expectedSealedNoIncense).toBeLessThan(expectedBaseline);
+    expect(screen.getByTestId("simulated-indoor-naqi")).toHaveTextContent(
+      `NAQI ${expectedSealedNaqi} · ${expectedSealedCategory}`
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Apply to Profile/i }));
+    expect(handleApplyProfile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        windowsState: "sealed",
+        hasAirPurifier: true,
+        usesIncenseOrSolidFuel: false,
+      })
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Reset Simulation/i }));
+    expect(screen.getByTestId("simulated-indoor-pm25")).toHaveTextContent(
+      `${expectedBaseline} µg/m³`
+    );
   });
 });

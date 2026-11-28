@@ -1,7 +1,12 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useSpring,
+} from "framer-motion";
 import { HourlyAirPoint, NaqiCategory } from "@/types/air-quality";
 import {
   RollingWindow,
@@ -19,11 +24,18 @@ interface PlotPoint {
   x: number;
   y: number;
   pm25: number;
+  deltaPm25: number | null;
   pm10: number | null;
   naqi: number;
   category: NaqiCategory;
   hour: number;
   timeIso: string;
+}
+
+interface XAxisTick extends PlotPoint {
+  pct: number;
+  isFirst: boolean;
+  isLast: boolean;
 }
 
 interface WindowBandSpan {
@@ -142,8 +154,10 @@ export function HourlyExposureChart({
   bestWindow,
   worstWindow,
 }: HourlyExposureChartProps) {
+  const shouldReduceMotion = useReducedMotion();
   const [activePointIndex, setActivePointIndex] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const prevActiveIdxRef = useRef<number | null>(null);
 
   const points = useMemo(
     () => (hourlyForecast || []).slice(0, 36),
@@ -165,7 +179,7 @@ export function HourlyExposureChart({
         linePath: "",
         areaPath: "",
         columns: [] as Array<{ x: number; w: number }>,
-        xTicks: [] as PlotPoint[],
+        xTicks: [] as XAxisTick[],
       };
     }
 
@@ -188,6 +202,13 @@ export function HourlyExposureChart({
         typeof p.pm25 === "number" && Number.isFinite(p.pm25)
           ? Math.max(0, p.pm25)
           : 0;
+      const prevPm25Val =
+        idx > 0
+          ? typeof points[idx - 1].pm25 === "number" &&
+            Number.isFinite(points[idx - 1].pm25)
+            ? Math.max(0, points[idx - 1].pm25 as number)
+            : 0
+          : null;
       const pm10Val =
         typeof p.pm10 === "number" && Number.isFinite(p.pm10)
           ? Math.max(0, p.pm10)
@@ -199,6 +220,10 @@ export function HourlyExposureChart({
         x: Number.isFinite(x) ? x : paddingX,
         y: Number.isFinite(y) ? y : paddingY + chartHeight,
         pm25: pm25Val,
+        deltaPm25:
+          prevPm25Val !== null
+            ? Number((pm25Val - prevPm25Val).toFixed(1))
+            : null,
         pm10: pm10Val,
         naqi: Number.isFinite(p.estimatedNaqi)
           ? Math.round(p.estimatedNaqi)
@@ -234,13 +259,31 @@ export function HourlyExposureChart({
       };
     });
 
-    const tickStep = Math.max(1, Math.floor((mapped.length - 1) / 4));
-    const sampledTicks: PlotPoint[] =
-      mapped.length <= 5
-        ? mapped
-        : mapped.filter(
-            (_, idx) => idx === 0 || idx === mapped.length - 1 || idx % tickStep === 0
-          );
+    const sampledTicks: XAxisTick[] = [];
+    if (mapped.length <= 5) {
+      mapped.forEach((pt, idx) => {
+        sampledTicks.push({
+          ...pt,
+          pct: (pt.x / width) * 100,
+          isFirst: idx === 0,
+          isLast: mapped.length > 1 && idx === mapped.length - 1,
+        });
+      });
+    } else {
+      const seenIndices = new Set<number>();
+      for (const frac of [0, 0.25, 0.5, 0.75, 1]) {
+        const idx = Math.round(frac * (mapped.length - 1));
+        if (!seenIndices.has(idx)) {
+          seenIndices.add(idx);
+          sampledTicks.push({
+            ...mapped[idx],
+            pct: (mapped[idx].x / width) * 100,
+            isFirst: idx === 0,
+            isLast: idx === mapped.length - 1,
+          });
+        }
+      }
+    }
 
     return {
       coords: mapped,
@@ -251,6 +294,32 @@ export function HourlyExposureChart({
       xTicks: sampledTicks,
     };
   }, [points, chartWidth, chartHeight]);
+
+  const springX = useSpring(paddingX, { stiffness: 340, damping: 32 });
+  const springY = useSpring(paddingY + chartHeight, {
+    stiffness: 340,
+    damping: 32,
+  });
+
+  const activeCoord =
+    activePointIndex !== null && coords[activePointIndex]
+      ? coords[activePointIndex]
+      : null;
+
+  useEffect(() => {
+    if (!activeCoord) {
+      prevActiveIdxRef.current = null;
+      return;
+    }
+    if (prevActiveIdxRef.current === null || shouldReduceMotion) {
+      springX.jump(activeCoord.x);
+      springY.jump(activeCoord.y);
+    } else {
+      springX.set(activeCoord.x);
+      springY.set(activeCoord.y);
+    }
+    prevActiveIdxRef.current = activePointIndex;
+  }, [activeCoord, activePointIndex, shouldReduceMotion, springX, springY]);
 
   if (points.length === 0) {
     return (
@@ -342,10 +411,6 @@ export function HourlyExposureChart({
     }
   };
 
-  const activeCoord =
-    activePointIndex !== null && coords[activePointIndex]
-      ? coords[activePointIndex]
-      : null;
   const activeTheme = activeCoord ? getNaqiTheme(activeCoord.category) : null;
   const ActiveIcon = activeTheme?.icon;
   const activeLeftPct = activeCoord ? (activeCoord.x / width) * 100 : 50;
@@ -400,7 +465,9 @@ export function HourlyExposureChart({
         aria-label="Interactive diurnal air quality scrubber. Use Left and Right arrow keys to inspect hours."
         onKeyDown={handleChartKeyDown}
         onBlur={() => setActivePointIndex(null)}
-        onPointerLeave={() => setActivePointIndex(null)}
+        onPointerLeave={(e) => {
+          if (e.pointerType !== "touch") setActivePointIndex(null);
+        }}
         onPointerCancel={() => setActivePointIndex(null)}
         className="relative rounded-lg border border-subtle bg-surface p-3 select-none"
       >
@@ -537,15 +604,23 @@ export function HourlyExposureChart({
                 </g>
               )}
 
-              {/* Area Fill & Monotone Cubic Curve */}
+              {/* Area Fill & Draw-On Monotone Cubic Curve */}
               {areaPath && <path d={areaPath} fill="url(#diurnalTealFill)" />}
-              <path
+              <motion.path
+                key={`${points[0]?.timeIso ?? "empty"}-${points.length}`}
                 d={linePath}
                 fill="none"
                 stroke="var(--ink-primary)"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                initial={shouldReduceMotion ? false : { pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={
+                  shouldReduceMotion
+                    ? { duration: 0 }
+                    : { duration: 0.75, ease: [0.16, 1, 0.3, 1] }
+                }
               />
 
               {coords.length === 1 && (
@@ -559,37 +634,37 @@ export function HourlyExposureChart({
                 />
               )}
 
-              {/* Active Crosshair & Concentric Node Ring */}
+              {/* Spring-Tracked Active Crosshair & Concentric Node Ring */}
               {activeCoord && (
                 <g className="pointer-events-none">
-                  <line
-                    x1={activeCoord.x}
+                  <motion.line
+                    x1={springX}
                     y1={paddingY}
-                    x2={activeCoord.x}
+                    x2={springX}
                     y2={paddingY + chartHeight}
                     stroke="var(--accent-primary)"
                     strokeWidth="1.5"
                   />
-                  <line
+                  <motion.line
                     x1={paddingX}
-                    y1={activeCoord.y}
-                    x2={activeCoord.x}
-                    y2={activeCoord.y}
+                    y1={springY}
+                    x2={springX}
+                    y2={springY}
                     stroke="var(--border-control)"
                     strokeWidth="1"
                     strokeDasharray="3 3"
                   />
-                  <circle
-                    cx={activeCoord.x}
-                    cy={activeCoord.y}
+                  <motion.circle
+                    cx={springX}
+                    cy={springY}
                     r="6"
                     fill="var(--bg-surface)"
                     stroke="var(--accent-primary)"
                     strokeWidth="2.5"
                   />
-                  <circle
-                    cx={activeCoord.x}
-                    cy={activeCoord.y}
+                  <motion.circle
+                    cx={springX}
+                    cy={springY}
                     r="2.2"
                     fill="var(--accent-primary)"
                   />
@@ -686,6 +761,28 @@ export function HourlyExposureChart({
                         NAQI {activeCoord.naqi}
                       </span>
                     </div>
+
+                    {activeCoord.deltaPm25 !== null && (
+                      <div
+                        data-testid="chart-tooltip-slope"
+                        className="mt-2 pt-1.5 border-t border-subtle font-mono tabular-nums text-xs"
+                      >
+                        {activeCoord.deltaPm25 > 3 ? (
+                          <span className="font-semibold text-danger">
+                            ↗ +{activeCoord.deltaPm25.toFixed(1)} µg/m³/hr · Rising
+                          </span>
+                        ) : activeCoord.deltaPm25 < -3 ? (
+                          <span className="font-semibold text-success">
+                            ↘ {activeCoord.deltaPm25.toFixed(1)} µg/m³/hr · Clearing
+                          </span>
+                        ) : (
+                          <span className="text-ink-secondary">
+                            → {activeCoord.deltaPm25 >= 0 ? "+" : ""}
+                            {activeCoord.deltaPm25.toFixed(1)} µg/m³/hr · Steady
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </motion.div>
                 </div>
               )}
@@ -693,16 +790,32 @@ export function HourlyExposureChart({
           </div>
         </div>
 
-        {/* Mobile-Legible DOM HTML X-Axis Hour Markers */}
+        {/* Edge-Clamped Percentage DOM HTML X-Axis Hour Markers */}
         <div
           aria-hidden="true"
-          className="pl-10 pt-2 flex items-center justify-between text-xs font-mono tabular-nums text-ink-muted"
+          className="relative h-5 ml-10 mt-2 text-xs font-mono tabular-nums text-ink-muted"
         >
-          {xTicks.map((tick, i) => (
-            <span key={`${tick.timeIso}-${i}`}>
-              {tick.hour.toString().padStart(2, "0")}:00
-            </span>
-          ))}
+          {xTicks.map((tick, i) => {
+            const leftStyle = tick.isFirst
+              ? "0%"
+              : tick.isLast
+              ? "100%"
+              : `${tick.pct.toFixed(2)}%`;
+            const translateClass = tick.isFirst
+              ? "translate-x-0"
+              : tick.isLast
+              ? "-translate-x-full"
+              : "-translate-x-1/2";
+            return (
+              <span
+                key={`${tick.timeIso}-${i}`}
+                style={{ left: leftStyle }}
+                className={`absolute top-0 whitespace-nowrap ${translateClass}`}
+              >
+                {tick.hour.toString().padStart(2, "0")}:00
+              </span>
+            );
+          })}
         </div>
       </div>
 

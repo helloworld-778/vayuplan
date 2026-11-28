@@ -46,6 +46,16 @@
   --border-color-subtle: var(--border-subtle);
   --border-color-control: var(--border-control);
   --border-color-dark: var(--border-dark);
+
+  /* Telemetry Beacon LED Tokens & Elevation Levels */
+  --color-led-good: var(--led-good);
+  --color-led-moderate: var(--led-moderate);
+  --color-led-poor: var(--led-poor);
+  --color-led-poor-dark: var(--led-poor-dark);
+
+  --shadow-level-1: var(--elev-level-1);
+  --shadow-level-2: var(--elev-level-2);
+  --shadow-level-3: var(--elev-level-3);
 }
 
 @layer base {
@@ -122,10 +132,16 @@
     --naqi-severe-dark-text: #D8B4FE;
     --naqi-severe-dark-bg: #241433;
 
+    /* State-Locked Telemetry LED Beacon Tokens */
+    --led-good: #10B981;
+    --led-moderate: #F59E0B;
+    --led-poor: #EF4444;
+    --led-poor-dark: #FCA5A5;
+
     /* Elevation Levels 1-3 calibrated to Pine-Obsidian ink */
-    --shadow-level-1: 0 1px 2px rgba(11, 20, 18, 0.04), 0 4px 12px rgba(11, 20, 18, 0.03);
-    --shadow-level-2: 0 4px 16px rgba(11, 20, 18, 0.06), 0 1px 3px rgba(11, 20, 18, 0.04);
-    --shadow-level-3: 0 12px 32px -4px rgba(11, 20, 18, 0.14), 0 2px 6px rgba(11, 20, 18, 0.06);
+    --elev-level-1: 0 1px 2px rgba(11, 20, 18, 0.04), 0 4px 12px rgba(11, 20, 18, 0.03);
+    --elev-level-2: 0 4px 16px rgba(11, 20, 18, 0.06), 0 1px 3px rgba(11, 20, 18, 0.04);
+    --elev-level-3: 0 12px 32px -4px rgba(11, 20, 18, 0.14), 0 2px 6px rgba(11, 20, 18, 0.06);
   }
 
   html {
@@ -170,7 +186,13 @@
 
   .animate-spin,
   .animate-ping,
-  .animate-pulse {
+  .animate-pulse,
+  .vayu-mist-wisp-a,
+  .vayu-mist-wisp-b,
+  .vayu-mist-rays,
+  .vayu-sonar-calm,
+  .vayu-sonar-alert,
+  .vayu-shimmer-bar {
     animation: none !important;
   }
 
@@ -227,18 +249,102 @@
 
 /* Elevation Level Utilities */
 .elevation-1 {
-  box-shadow: var(--shadow-level-1);
+  box-shadow: var(--elev-level-1);
 }
 
 .elevation-2 {
-  box-shadow: var(--shadow-level-2);
+  box-shadow: var(--elev-level-2);
 }
 
 .elevation-3 {
-  box-shadow: var(--shadow-level-3);
+  box-shadow: var(--elev-level-3);
 }
 
 /* Subtle structural hairline helper */
 .border-hairline {
   border-color: var(--border-subtle);
+}
+
+/* GPU-Composited Living Atmospheric & Telemetry Keyframes */
+@keyframes vayu-mist-drift-a {
+  0%, 100% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+    opacity: 0.3;
+  }
+  50% {
+    transform: translate3d(5%, 3%, 0) scale(1.06);
+    opacity: 0.5;
+  }
+}
+
+@keyframes vayu-mist-drift-b {
+  0%, 100% {
+    transform: translate3d(4%, 2%, 0) scale(1.04);
+    opacity: 0.24;
+  }
+  50% {
+    transform: translate3d(-5%, -2%, 0) scale(0.98);
+    opacity: 0.42;
+  }
+}
+
+@keyframes vayu-rays-drift {
+  0%, 100% {
+    transform: translate3d(-2%, -1%, 0);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate3d(3%, 2%, 0);
+    opacity: 0.44;
+  }
+}
+
+@keyframes vayu-sonar-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  70%, 100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes vayu-shimmer-sweep {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(200%, 0, 0);
+  }
+}
+
+.vayu-mist-wisp-a {
+  will-change: transform, opacity;
+  animation: vayu-mist-drift-a 22s ease-in-out infinite;
+}
+
+.vayu-mist-wisp-b {
+  will-change: transform, opacity;
+  animation: vayu-mist-drift-b 26s ease-in-out infinite;
+}
+
+.vayu-mist-rays {
+  will-change: transform, opacity;
+  animation: vayu-rays-drift 20s ease-in-out infinite;
+}
+
+.vayu-sonar-calm {
+  will-change: transform, opacity;
+  animation: vayu-sonar-ring 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.vayu-sonar-alert {
+  will-change: transform, opacity;
+  animation: vayu-sonar-ring 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.vayu-shimmer-bar {
+  will-change: transform;
+  animation: vayu-shimmer-sweep 1.8s ease-in-out infinite;
 }

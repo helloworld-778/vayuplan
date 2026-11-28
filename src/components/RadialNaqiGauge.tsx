@@ -64,20 +64,6 @@ function polarToCartesian(
   };
 }
 
-function describeArc(
-  cx: number,
-  cy: number,
-  r: number,
-  startAngle: number,
-  endAngle: number
-): string {
-  const start = polarToCartesian(cx, cy, r, endAngle);
-  const end = polarToCartesian(cx, cy, r, startAngle);
-  const largeArc = endAngle - startAngle <= 180 ? "0" : "1";
-  return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 0 ${end.x.toFixed(
-    2
-  )} ${end.y.toFixed(2)}`;
-}
 
 /**
  * 220-degree radial SVG arc NAQI gauge calibrated for obsidian telemetry surfaces.
@@ -108,9 +94,6 @@ export function RadialNaqiGauge({
 
   const endDotAngle = startAngle + sweepAngle * clampedRatio;
   const endDot = polarToCartesian(cx, cy, radius, endDotAngle);
-
-  // Also compute static arc description safely as helper sanity check (unused geometric NaN guard)
-  void describeArc;
 
   return (
     <div

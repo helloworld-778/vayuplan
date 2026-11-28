@@ -1,17 +1,22 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Clock, TrainFront, Home } from "lucide-react";
+import type { NaqiCategory } from "@/types/air-quality";
+import { AtmosphericLayer } from "@/components/AtmosphericLayer";
 import { LiveCitySoundingCard } from "./LiveCitySoundingCard";
 
 const EASE_EDITORIAL = [0.16, 1, 0.3, 1] as const;
 
 export function HeroSection() {
+  const [heroCategory, setHeroCategory] = useState<NaqiCategory | null>(null);
+
   return (
-    <section className="bg-canvas border-b border-subtle">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 min-h-[calc(100vh-64px)] flex items-center">
+    <section className="relative overflow-hidden bg-canvas border-b border-subtle">
+      <AtmosphericLayer category={heroCategory} variant="hero" />
+      <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 min-h-[calc(100vh-64px)] flex items-center">
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left 6 Columns: Editorial Smog Thesis & Primary Actions */}
           <div className="lg:col-span-6 space-y-7">
@@ -64,15 +69,15 @@ export function HeroSection() {
               transition={{ duration: 0.4, delay: 0.18, ease: EASE_EDITORIAL }}
               className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-xl pt-1"
             >
-              <li className="bg-surface border border-subtle rounded-lg px-3.5 py-2.5 elevation-1 flex items-center gap-2.5 text-xs font-semibold text-ink">
+              <li className="bg-surface border border-subtle rounded-lg px-3.5 py-2.5 elevation-1 hover:-translate-y-0.5 hover:shadow-level-2 transition-all duration-150 flex items-center gap-2.5 text-xs font-semibold text-ink">
                 <Clock className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
                 <span>When to step out</span>
               </li>
-              <li className="bg-surface border border-subtle rounded-lg px-3.5 py-2.5 elevation-1 flex items-center gap-2.5 text-xs font-semibold text-ink">
+              <li className="bg-surface border border-subtle rounded-lg px-3.5 py-2.5 elevation-1 hover:-translate-y-0.5 hover:shadow-level-2 transition-all duration-150 flex items-center gap-2.5 text-xs font-semibold text-ink">
                 <TrainFront className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
                 <span>How to commute</span>
               </li>
-              <li className="bg-surface border border-subtle rounded-lg px-3.5 py-2.5 elevation-1 flex items-center gap-2.5 text-xs font-semibold text-ink">
+              <li className="bg-surface border border-subtle rounded-lg px-3.5 py-2.5 elevation-1 hover:-translate-y-0.5 hover:shadow-level-2 transition-all duration-150 flex items-center gap-2.5 text-xs font-semibold text-ink">
                 <Home className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
                 <span>How to shield indoors</span>
               </li>
@@ -86,7 +91,7 @@ export function HeroSection() {
             transition={{ duration: 0.44, delay: 0.12, ease: EASE_EDITORIAL }}
             className="lg:col-span-6"
           >
-            <LiveCitySoundingCard />
+            <LiveCitySoundingCard onCategoryChange={setHeroCategory} />
           </motion.div>
         </div>
       </div>

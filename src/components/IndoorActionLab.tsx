@@ -1,13 +1,18 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import {
   AirQualitySnapshot,
   AssistantPlanResponse,
   HouseholdProfile,
+  WindowsState,
 } from "@/types/air-quality";
 import { ComputedAnalytics } from "@/lib/ai/types";
+import { calculateIndoorPm25 } from "@/lib/calculators/indoor-air";
+import { calculatePollutantSubIndex, getNaqiCategory } from "@/lib/aqi/naqi";
 import { getNaqiTheme, NAQI_THEMES } from "@/lib/aqi/theme";
+import { EnvironmentalBadgeIcon } from "./EnvironmentalBadgeIcon";
 import { MechanismDisclosure } from "./MechanismDisclosure";
 import {
   Home,
@@ -16,6 +21,8 @@ import {
   Lock,
   ArrowDownRight,
   Info,
+  RotateCcw,
+  Check,
 } from "lucide-react";
 
 interface IndoorActionLabProps {
@@ -23,6 +30,7 @@ interface IndoorActionLabProps {
   profile: HouseholdProfile;
   plan: AssistantPlanResponse;
   analytics: ComputedAnalytics;
+  onApplyProfile?: (updated: HouseholdProfile) => void;
 }
 
 export function IndoorActionLab({
@@ -30,12 +38,99 @@ export function IndoorActionLab({
   profile,
   plan,
   analytics,
+  onApplyProfile,
 }: IndoorActionLabProps) {
   const { indoorAir, exposureWindows } = analytics;
   const indoorTheme = getNaqiTheme(indoorAir.estimatedIndoorCategory);
   const outdoorTheme = getNaqiTheme(snapshot.category);
   const IndoorIcon = indoorTheme.icon;
   const OutdoorIcon = outdoorTheme.icon;
+
+  const [simWindows, setSimWindows] = useState<WindowsState>(
+    profile.windowsState
+  );
+  const [simPurifier, setSimPurifier] = useState<boolean>(
+    profile.hasAirPurifier
+  );
+  const [simIncense, setSimIncense] = useState<boolean>(
+    profile.usesIncenseOrSolidFuel
+  );
+
+  useEffect(() => {
+    setSimWindows(profile.windowsState);
+    setSimPurifier(profile.hasAirPurifier);
+    setSimIncense(profile.usesIncenseOrSolidFuel);
+  }, [
+    profile.windowsState,
+    profile.hasAirPurifier,
+    profile.usesIncenseOrSolidFuel,
+  ]);
+
+  const outdoorPm25 = snapshot.pollutants.pm25 ?? 0;
+
+  const simMetrics = useMemo(() => {
+    const simulatedPm25 = calculateIndoorPm25(
+      outdoorPm25,
+      simWindows,
+      simIncense,
+      simPurifier
+    );
+    const subIndex = calculatePollutantSubIndex("pm25", simulatedPm25);
+    const simulatedNaqi =
+      subIndex !== null
+        ? Math.round(subIndex)
+        : indoorAir.estimatedIndoorNaqi;
+    const simulatedCategory = getNaqiCategory(simulatedNaqi);
+    const deltaPm25 = Number(
+      (simulatedPm25 - indoorAir.estimatedIndoorPm25).toFixed(1)
+    );
+    const reductionPercent =
+      indoorAir.estimatedIndoorPm25 > 0
+        ? Math.round(
+            ((indoorAir.estimatedIndoorPm25 - simulatedPm25) /
+              indoorAir.estimatedIndoorPm25) *
+              100
+          )
+        : 0;
+    return {
+      simulatedPm25,
+      simulatedNaqi,
+      simulatedCategory,
+      deltaPm25,
+      reductionPercent,
+    };
+  }, [
+    outdoorPm25,
+    simWindows,
+    simIncense,
+    simPurifier,
+    indoorAir.estimatedIndoorNaqi,
+    indoorAir.estimatedIndoorPm25,
+  ]);
+
+  const hasSimChanges =
+    simWindows !== profile.windowsState ||
+    simPurifier !== profile.hasAirPurifier ||
+    simIncense !== profile.usesIncenseOrSolidFuel;
+
+  const simTheme = getNaqiTheme(simMetrics.simulatedCategory);
+  const SimIcon = simTheme.icon;
+  const simBarRatio = Math.min(1, Math.max(0.03, simMetrics.simulatedNaqi / 500));
+
+  const handleResetSimulation = () => {
+    setSimWindows(profile.windowsState);
+    setSimPurifier(profile.hasAirPurifier);
+    setSimIncense(profile.usesIncenseOrSolidFuel);
+  };
+
+  const handleApplySimulation = () => {
+    onApplyProfile?.({
+      ...profile,
+      windowsState: simWindows,
+      hasAirPurifier: simPurifier,
+      usesIncenseOrSolidFuel: simIncense,
+    });
+  };
 
   const getDirectiveConfig = () => {
     switch (indoorAir.ventilationDirective) {
@@ -205,7 +300,7 @@ export function IndoorActionLab({
         )}
       </div>
 
-      {/* Quantified What-If Interventions Ledger */}
+      {/* Quantified What-If Interventions Ledger + Live Simulator */}
       <section className="bg-surface border border-subtle rounded-xl elevation-1 overflow-hidden">
         <div className="px-5 py-4 border-b border-subtle flex flex-wrap items-center justify-between gap-2 bg-canvas">
           <h3 className="font-display text-base font-semibold text-ink">
@@ -216,16 +311,210 @@ export function IndoorActionLab({
           </span>
         </div>
 
+        {/* Interactive What-If Control Bar & Live Haze Meter */}
+        <div
+          data-testid="indoor-whatif-simulator"
+          className="p-4 sm:p-5 border-b border-subtle bg-surface space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 className="text-sm font-semibold text-ink">
+                Interactive Indoor Envelope Simulator
+              </h4>
+              <p className="text-xs text-ink-muted">
+                Toggle sealing, HEPA filtration, or indoor smoke sources to recalculate projected indoor PM2.5 live.
+              </p>
+            </div>
+
+            {hasSimChanges && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleResetSimulation}
+                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-lg border border-control bg-surface text-xs font-semibold text-ink-secondary hover:text-ink transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Reset Simulation</span>
+                </button>
+
+                {onApplyProfile && (
+                  <button
+                    type="button"
+                    onClick={handleApplySimulation}
+                    className="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold transition-colors"
+                  >
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Apply to Profile</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button
+              type="button"
+              aria-pressed={simWindows === "sealed"}
+              onClick={() =>
+                setSimWindows((prev) =>
+                  prev === "sealed"
+                    ? profile.windowsState === "sealed"
+                      ? "open"
+                      : profile.windowsState
+                    : "sealed"
+                )
+              }
+              className={`min-h-[44px] p-3 rounded-lg border text-left transition-all duration-150 flex items-center gap-3 ${
+                simWindows === "sealed"
+                  ? "bg-accent-wash border-accent text-ink"
+                  : "bg-canvas border-control text-ink-secondary hover:border-accent"
+              }`}
+            >
+              <EnvironmentalBadgeIcon
+                kind={simWindows === "sealed" ? "windows_sealed" : "windows_open"}
+                tone={simWindows === "sealed" ? "accent" : "default"}
+                size="sm"
+              />
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-ink">
+                  Seal All Windows
+                </div>
+                <div className="text-xs text-ink-muted capitalize">
+                  {simWindows} envelope
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={simPurifier}
+              onClick={() => setSimPurifier((prev) => !prev)}
+              className={`min-h-[44px] p-3 rounded-lg border text-left transition-all duration-150 flex items-center gap-3 ${
+                simPurifier
+                  ? "bg-success-surface border-success text-ink"
+                  : "bg-canvas border-control text-ink-secondary hover:border-accent"
+              }`}
+            >
+              <EnvironmentalBadgeIcon
+                kind="purifier"
+                tone={simPurifier ? "success" : "default"}
+                size="sm"
+              />
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-ink">
+                  HEPA Air Purifier
+                </div>
+                <div className="text-xs text-ink-muted">
+                  {simPurifier ? "Active (-65% PM2.5)" : "Off (0% capture)"}
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={!simIncense}
+              onClick={() => setSimIncense((prev) => !prev)}
+              className={`min-h-[44px] p-3 rounded-lg border text-left transition-all duration-150 flex items-center gap-3 ${
+                !simIncense
+                  ? "bg-accent-wash border-accent text-ink"
+                  : "bg-warning-surface border-warning text-warning"
+              }`}
+            >
+              <EnvironmentalBadgeIcon
+                kind="incense"
+                tone={!simIncense ? "default" : "warning"}
+                size="sm"
+              />
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-ink">
+                  Stop Incense / Coils
+                </div>
+                <div className="text-xs text-ink-muted">
+                  {simIncense ? "Active (+45 µg/m³ load)" : "Zero indoor plume"}
+                </div>
+              </div>
+            </button>
+          </div>
+
+          {/* Animated Live Simulated Indoor Haze Meter */}
+          <div className="rounded-lg border border-subtle bg-canvas p-3.5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-ink">
+                  Projected Indoor:
+                </span>
+                <span
+                  data-testid="simulated-indoor-pm25"
+                  className="font-mono tabular-nums text-sm font-bold text-ink"
+                >
+                  {simMetrics.simulatedPm25} µg/m³
+                </span>
+                <span
+                  data-testid="simulated-indoor-naqi"
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-xs font-semibold ${simTheme.badgeBg}`}
+                >
+                  <SimIcon className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>
+                    NAQI {simMetrics.simulatedNaqi} · {simMetrics.simulatedCategory}
+                  </span>
+                </span>
+              </div>
+
+              <span
+                className={`font-mono tabular-nums font-semibold ${
+                  simMetrics.deltaPm25 < 0
+                    ? "text-success"
+                    : simMetrics.deltaPm25 > 0
+                    ? "text-danger"
+                    : "text-ink-muted"
+                }`}
+              >
+                {simMetrics.reductionPercent > 0
+                  ? `-${simMetrics.reductionPercent}% vs baseline (${simMetrics.deltaPm25} µg/m³)`
+                  : simMetrics.reductionPercent < 0
+                  ? `+${Math.abs(simMetrics.reductionPercent)}% vs baseline (+${simMetrics.deltaPm25} µg/m³)`
+                  : "Matches baseline"}
+              </span>
+            </div>
+
+            <div className="h-2 w-full rounded-full bg-subtle overflow-hidden">
+              <motion.div
+                initial={false}
+                animate={{ scaleX: simBarRatio }}
+                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                style={{
+                  transformOrigin: "left",
+                  backgroundColor: simTheme.accentColor,
+                }}
+                className="h-full rounded-full"
+              />
+            </div>
+          </div>
+        </div>
+
         <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3">
           {indoorAir.interventions.map((item) => (
             <div
               key={item.id}
-              className="rounded-lg border border-subtle bg-canvas p-4 sm:p-5 text-xs flex flex-col justify-between gap-3"
+              className="rounded-lg border border-subtle bg-canvas p-4 sm:p-5 text-xs flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:shadow-level-2 transition-all duration-150"
             >
               <div className="flex items-center justify-between gap-2">
-                <h4 className="font-semibold text-ink text-sm">
-                  {item.title}
-                </h4>
+                <div className="flex items-center gap-2 min-w-0">
+                  <EnvironmentalBadgeIcon
+                    kind={
+                      item.id.includes("purifier")
+                        ? "purifier"
+                        : item.id.includes("incense")
+                        ? "incense"
+                        : "windows_sealed"
+                    }
+                    tone="accent"
+                    size="xs"
+                  />
+                  <h4 className="font-semibold text-ink text-sm">
+                    {item.title}
+                  </h4>
+                </div>
                 <span
                   className={`inline-flex items-center gap-1 font-mono tabular-nums font-bold px-2 py-0.5 rounded border text-xs shrink-0 ${NAQI_THEMES.Good.badgeBg}`}
                 >
@@ -270,7 +559,7 @@ export function IndoorActionLab({
             {plan.indoorHacks.map((hack, idx) => (
               <div
                 key={idx}
-                className="rounded-lg border border-subtle bg-canvas p-4 sm:p-5 text-xs flex flex-col justify-between gap-3"
+                className="rounded-lg border border-subtle bg-canvas p-4 sm:p-5 text-xs flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:shadow-level-2 transition-all duration-150"
               >
                 <div>
                   <h4 className="font-semibold text-ink text-sm mb-1.5">

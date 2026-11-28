@@ -12,8 +12,9 @@ import {
   AlertCircle,
   ArrowLeft,
 } from "lucide-react";
-import { ResolvedLocation } from "@/types/air-quality";
+import { ResolvedLocation, NaqiCategory } from "@/types/air-quality";
 import { EVALUATOR_PRESETS, EvaluatorPreset } from "@/lib/presets";
+import { TelemetryBeacon } from "@/components/TelemetryBeacon";
 
 interface TopBarProps {
   currentLocation?: ResolvedLocation;
@@ -21,6 +22,8 @@ interface TopBarProps {
   activePresetId?: string | null;
   onSelectPreset?: (preset: EvaluatorPreset) => void;
   isLoading: boolean;
+  activePresetCategory?: NaqiCategory | null;
+  isPresetReady?: boolean;
 }
 
 export function TopBar({
@@ -28,6 +31,8 @@ export function TopBar({
   activePresetId = null,
   onSelectPreset,
   isLoading,
+  activePresetCategory = null,
+  isPresetReady = false,
 }: TopBarProps) {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<ResolvedLocation[]>([]);
@@ -204,7 +209,7 @@ export function TopBar({
                 role="combobox"
                 aria-expanded={isOpen && hasResults}
                 aria-autocomplete="list"
-                aria-controls="location-results"
+                aria-controls={isOpen && hasResults ? "location-results" : undefined}
                 aria-activedescendant={activeOptionId}
                 aria-label="Search Indian city or district"
                 placeholder="Search Indian city (Delhi, Pune, Patna)..."
@@ -316,7 +321,7 @@ export function TopBar({
                   title={preset.description}
                   aria-label={`${preset.title}: ${preset.description}`}
                   aria-pressed={isActive}
-                  className={`relative px-3.5 min-h-[44px] rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  className={`relative inline-flex items-center gap-2 px-3.5 min-h-[44px] rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                     isActive
                       ? "bg-obsidian text-ink-on-dark border-obsidian"
                       : "bg-subtle text-ink-secondary border-control hover:border-accent hover:text-ink"
@@ -330,6 +335,14 @@ export function TopBar({
                       aria-hidden="true"
                     />
                   )}
+                  <TelemetryBeacon
+                    isActive={isActive}
+                    isLoading={isActive && (isLoading || !isPresetReady)}
+                    isReady={isActive && isPresetReady}
+                    category={isActive && isPresetReady ? activePresetCategory : null}
+                    onDarkSurface={true}
+                    className="relative z-10"
+                  />
                   <span className="relative z-10">{preset.location.name}</span>
                 </button>
               );

@@ -7,6 +7,7 @@ import {
   PollutantReadings,
 } from "@/types/air-quality";
 import { formatIstTime, getNaqiTheme, NAQI_THEMES } from "@/lib/aqi/theme";
+import { AtmosphericLayer } from "@/components/AtmosphericLayer";
 import { RadialNaqiGauge } from "@/components/RadialNaqiGauge";
 import { RefreshCw, Radio, Database, MapPin } from "lucide-react";
 
@@ -48,6 +49,7 @@ export function TelemetryHero({
         aria-label="Air quality telemetry placeholder"
         className="bg-obsidian border border-dark rounded-xl p-6 sm:p-7 elevation-2 animate-pulse"
       >
+        <h1 className="sr-only">Live Air Quality Telemetry</h1>
         <div className="h-5 bg-obsidian-elevated w-48 rounded mb-4" />
         <div className="h-24 bg-obsidian-elevated w-48 rounded-lg mb-6" />
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -67,21 +69,17 @@ export function TelemetryHero({
       aria-label="Live air quality telemetry"
       className="relative bg-obsidian text-ink-on-dark border border-dark rounded-xl elevation-2 overflow-hidden flex flex-col justify-between"
     >
-      {/* Subtle Live-NAQI Radial Atmospheric Wash */}
-      <div
-        aria-hidden="true"
-        style={{ background: theme.darkAmbientWash }}
-        className="pointer-events-none absolute inset-0"
-      />
+      {/* Living GPU-Composited AQI-Reactive Atmospheric Mist */}
+      <AtmosphericLayer category={snapshot.category} variant="obsidian" />
 
       {/* Top Obsidian Command Row */}
       <div className="relative p-5 sm:p-6 border-b border-dark space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-on-dark-muted">
           <div className="flex flex-wrap items-center gap-2 font-medium">
-            <MapPin className="w-3.5 h-3.5 text-accent-on-dark" aria-hidden="true" />
-            <span className="font-semibold text-ink-on-dark">
+            <MapPin className="w-3.5 h-3.5 text-accent-on-dark shrink-0" aria-hidden="true" />
+            <h1 className="font-display text-base sm:text-lg font-semibold tracking-tight text-ink-on-dark">
               {snapshot.location.name}, {snapshot.location.state}
-            </span>
+            </h1>
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums text-xs text-ink-on-dark-muted">
               {snapshot.location.lat.toFixed(2)}°N, {snapshot.location.lon.toFixed(2)}°E
@@ -171,9 +169,14 @@ export function TelemetryHero({
                       initial={{ scaleX: 0 }}
                       animate={{ scaleX: ratio }}
                       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                      style={{ transformOrigin: "left" }}
+                      style={{
+                        transformOrigin: "left",
+                        backgroundColor: overLimit
+                          ? NAQI_THEMES["Very Poor"].darkAccentColor
+                          : undefined,
+                      }}
                       className={`h-full rounded-full ${
-                        overLimit ? "bg-danger-icon" : "bg-accent-on-dark"
+                        overLimit ? "" : "bg-accent-on-dark"
                       }`}
                     />
                   </div>

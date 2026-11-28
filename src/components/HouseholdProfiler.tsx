@@ -17,10 +17,8 @@ import {
   Check,
   RotateCcw,
   ChevronDown,
-  Shield,
-  Flame,
-  Wind,
 } from "lucide-react";
+import { EnvironmentalBadgeIcon } from "@/components/EnvironmentalBadgeIcon";
 
 interface HouseholdProfilerProps {
   profile: HouseholdProfile;
@@ -151,7 +149,7 @@ export function HouseholdProfiler({
           </span>
 
           <span className="inline-flex items-center gap-1.5 rounded bg-subtle px-2.5 py-1 text-xs text-ink-secondary">
-            <Car className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
+            <EnvironmentalBadgeIcon kind={draft.currentCommuteMode} size="xs" />
             <span>{commuteLabel}</span>
             <span className="font-mono tabular-nums font-semibold text-ink">
               {draft.commuteDistanceKm} km
@@ -159,23 +157,41 @@ export function HouseholdProfiler({
           </span>
 
           <span className="inline-flex items-center gap-1.5 rounded bg-subtle px-2.5 py-1 text-xs text-ink-secondary">
-            <Shield className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
+            <EnvironmentalBadgeIcon
+              kind={draft.maskType === "n95" ? "mask_n95" : "mask_other"}
+              tone={draft.maskType === "n95" ? "success" : "default"}
+              size="xs"
+            />
             <span>Mask: {maskLabel}</span>
           </span>
 
           <span className="inline-flex items-center gap-1.5 rounded bg-subtle px-2.5 py-1 text-xs text-ink-secondary capitalize">
-            <Home className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
+            <EnvironmentalBadgeIcon
+              kind={
+                draft.windowsState === "sealed"
+                  ? "windows_sealed"
+                  : draft.windowsState === "cracked"
+                  ? "windows_cracked"
+                  : "windows_open"
+              }
+              tone={draft.windowsState === "sealed" ? "accent" : "default"}
+              size="xs"
+            />
             <span>{draft.windowsState} windows</span>
           </span>
 
           <span className="inline-flex items-center gap-1.5 rounded bg-subtle px-2.5 py-1 text-xs text-ink-secondary">
-            <Wind className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
+            <EnvironmentalBadgeIcon
+              kind="purifier"
+              tone={draft.hasAirPurifier ? "success" : "default"}
+              size="xs"
+            />
             <span>{draft.hasAirPurifier ? "HEPA On" : "No Purifier"}</span>
           </span>
 
           {draft.usesIncenseOrSolidFuel && (
             <span className="inline-flex items-center gap-1.5 rounded border bg-warning-surface border-warning text-warning font-medium px-2.5 py-1 text-xs">
-              <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <EnvironmentalBadgeIcon kind="incense" tone="warning" size="xs" />
               <span>Incense Active</span>
             </span>
           )}

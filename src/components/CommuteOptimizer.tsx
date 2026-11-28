@@ -1,14 +1,17 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { motion } from "framer-motion";
 import {
   AirQualitySnapshot,
   AssistantPlanResponse,
+  CommuteMode,
   HouseholdProfile,
   MaskType,
 } from "@/types/air-quality";
 import { ComputedAnalytics } from "@/lib/ai/types";
 import { getCommuteModeLabel } from "@/lib/calculators/commute-impact";
+import { EnvironmentalBadgeIcon } from "./EnvironmentalBadgeIcon";
 import { MechanismDisclosure } from "./MechanismDisclosure";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 
@@ -35,19 +38,51 @@ export function CommuteOptimizer({
   const { commuteImpact } = analytics;
   const isHighSmog = snapshot.naqi > 200;
 
+  const [selectedMode, setSelectedMode] = useState<CommuteMode | null>(null);
+  const currentModeMetric =
+    commuteImpact.modes.find((m) => m.mode === profile.currentCommuteMode) ??
+    commuteImpact.modes[0];
+  const activePreviewMode =
+    commuteImpact.modes.find((m) => m.mode === selectedMode) ??
+    commuteImpact.modes.find(
+      (m) => m.mode === commuteImpact.recommendedAlternative?.mode
+    ) ??
+    currentModeMetric;
+  const maxModePm25 = Math.max(
+    1,
+    ...commuteImpact.modes.map((m) => m.inhaledPm25Ug)
+  );
+  const previewDoseDeltaPct =
+    activePreviewMode && currentModeMetric && currentModeMetric.inhaledPm25Ug > 0
+      ? Math.round(
+          ((activePreviewMode.inhaledPm25Ug - currentModeMetric.inhaledPm25Ug) /
+            currentModeMetric.inhaledPm25Ug) *
+            100
+        )
+      : 0;
+
   return (
     <div className="space-y-6">
       {/* Unified Two-Column Insights Sheet (symmetrical gap-px track) */}
       <div className="rounded-xl border border-subtle bg-border-subtle gap-px grid grid-cols-1 md:grid-cols-2 overflow-hidden elevation-1">
         {commuteImpact.recommendedAlternative ? (
-          <div className="bg-surface p-5 flex flex-col justify-between gap-4">
+          <div className="bg-surface hover:bg-canvas transition-colors p-5 flex flex-col justify-between gap-4">
             <div>
-              <h3 className="font-display text-base font-semibold text-ink">
-                Switch to {commuteImpact.recommendedAlternative.label}
-              </h3>
-              <p className="text-xs text-ink-muted mt-0.5">
-                vs. {getCommuteModeLabel(profile.currentCommuteMode)}
-              </p>
+              <div className="flex items-center gap-2.5">
+                <EnvironmentalBadgeIcon
+                  kind={commuteImpact.recommendedAlternative.mode}
+                  tone="success"
+                  size="sm"
+                />
+                <div>
+                  <h3 className="font-display text-base font-semibold text-ink">
+                    Switch to {commuteImpact.recommendedAlternative.label}
+                  </h3>
+                  <p className="text-xs text-ink-muted">
+                    vs. {getCommuteModeLabel(profile.currentCommuteMode)}
+                  </p>
+                </div>
+              </div>
 
               <p className="mt-2.5 text-xs text-ink-secondary leading-relaxed">
                 {commuteImpact.recommendedAlternative.healthAdvisory}
@@ -73,15 +108,18 @@ export function CommuteOptimizer({
             </div>
           </div>
         ) : (
-          <div className="bg-surface p-5 flex flex-col justify-center gap-2">
-            <div className="flex items-center gap-2">
-              <CheckCircle2
-                className="w-4 h-4 text-success shrink-0"
-                aria-hidden="true"
-              />
-              <h3 className="font-display text-base font-semibold text-ink">
-                Already at Optimal Transit Baseline
-              </h3>
+          <div className="bg-surface hover:bg-canvas transition-colors p-5 flex flex-col justify-center gap-2">
+            <div className="flex items-center gap-2.5">
+              <EnvironmentalBadgeIcon kind="work_from_home" tone="success" size="sm" />
+              <div className="flex items-center gap-2">
+                <CheckCircle2
+                  className="w-4 h-4 text-success shrink-0"
+                  aria-hidden="true"
+                />
+                <h3 className="font-display text-base font-semibold text-ink">
+                  Already at Optimal Transit Baseline
+                </h3>
+              </div>
             </div>
             <p className="text-xs text-ink-secondary leading-relaxed">
               Remote work or zero-emission travel is active. No motorized switch required.
@@ -89,14 +127,23 @@ export function CommuteOptimizer({
           </div>
         )}
 
-        <div className="bg-surface p-5 flex flex-col justify-between gap-4">
+        <div className="bg-surface hover:bg-canvas transition-colors p-5 flex flex-col justify-between gap-4">
           <div>
-            <h3 className="font-display text-base font-semibold text-ink">
-              N95 Respirator Upgrade Impact
-            </h3>
-            <p className="text-xs text-ink-muted mt-0.5">
-              Personal respiratory shield across roadside corridors
-            </p>
+            <div className="flex items-center gap-2.5">
+              <EnvironmentalBadgeIcon
+                kind="mask_n95"
+                tone={profile.maskType === "n95" ? "success" : "accent"}
+                size="sm"
+              />
+              <div>
+                <h3 className="font-display text-base font-semibold text-ink">
+                  N95 Respirator Upgrade Impact
+                </h3>
+                <p className="text-xs text-ink-muted">
+                  Personal respiratory shield across roadside corridors
+                </p>
+              </div>
+            </div>
 
             <p className="mt-2.5 text-xs text-ink-secondary leading-relaxed">
               {commuteImpact.maskUpgradeImpact.explanation}
@@ -149,7 +196,7 @@ export function CommuteOptimizer({
         </div>
       )}
 
-      {/* 6 Modes Comparison Table with Sticky Column 1 on Mobile Horizontal Scroll */}
+      {/* 6 Modes Comparison Table with Sticky Column 1 & Interactive Preview */}
       <div className="bg-surface border border-subtle rounded-xl overflow-hidden elevation-1">
         <div className="p-5 border-b border-subtle flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -158,13 +205,94 @@ export function CommuteOptimizer({
             </h3>
             <p className="text-xs text-ink-muted mt-0.5 font-mono tabular-nums">
               Round-trip: {commuteImpact.roundTripKm} km · Ambient PM2.5:{" "}
-              {commuteImpact.outdoorPm25.toFixed(1)} µg/m³
+              {commuteImpact.outdoorPm25.toFixed(1)} µg/m³ · Click any row to compare
             </p>
           </div>
           <span className="sm:hidden text-xs text-ink-muted">
             Scroll table right →
           </span>
         </div>
+
+        {/* Interactive Selected Mode Comparison Strip */}
+        {activePreviewMode && currentModeMetric && (
+          <div
+            data-testid="commute-mode-preview"
+            className="px-5 py-3.5 border-b border-subtle bg-canvas flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <EnvironmentalBadgeIcon
+                kind={activePreviewMode.mode}
+                tone={
+                  activePreviewMode.monthlyCo2SavedKg > 0 ? "success" : "accent"
+                }
+                size="sm"
+              />
+              <div className="min-w-0">
+                <div className="font-semibold text-ink truncate">
+                  Comparing {activePreviewMode.label} vs. {currentModeMetric.label}
+                </div>
+                <div className="text-ink-secondary font-mono tabular-nums mt-0.5">
+                  Inhaled PM2.5:{" "}
+                  <strong className="text-ink">
+                    {activePreviewMode.inhaledPm25Ug.toFixed(1)} µg
+                  </strong>{" "}
+                  (
+                  <span
+                    className={
+                      previewDoseDeltaPct < 0
+                        ? "text-success font-semibold"
+                        : previewDoseDeltaPct > 0
+                        ? "text-danger font-semibold"
+                        : "text-ink-muted"
+                    }
+                  >
+                    {previewDoseDeltaPct > 0 ? "+" : ""}
+                    {previewDoseDeltaPct}%
+                  </span>
+                  ) · Monthly CO₂:{" "}
+                  <strong
+                    className={
+                      activePreviewMode.monthlyCo2SavedKg >= 0
+                        ? "text-success"
+                        : "text-danger"
+                    }
+                  >
+                    {activePreviewMode.monthlyCo2SavedKg > 0 ? "+" : ""}
+                    {activePreviewMode.monthlyCo2SavedKg} kg
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="w-full sm:w-44 shrink-0 space-y-1">
+              <div className="flex items-center justify-between font-mono tabular-nums text-xs text-ink-muted">
+                <span>Relative Dose</span>
+                <span>
+                  {Math.round(
+                    (activePreviewMode.inhaledPm25Ug / maxModePm25) * 100
+                  )}
+                  %
+                </span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-subtle overflow-hidden">
+                <motion.div
+                  initial={false}
+                  animate={{
+                    scaleX: Math.min(
+                      1,
+                      Math.max(0.04, activePreviewMode.inhaledPm25Ug / maxModePm25)
+                    ),
+                  }}
+                  transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  style={{ transformOrigin: "left" }}
+                  className={`h-full rounded-full ${
+                    previewDoseDeltaPct <= 0 ? "bg-success" : "bg-danger-icon"
+                  }`}
+                />
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left min-w-[620px]">
@@ -191,7 +319,10 @@ export function CommuteOptimizer({
                 const isCurrent = m.mode === profile.currentCommuteMode;
                 const isAlternative =
                   m.mode === commuteImpact.recommendedAlternative?.mode;
-                const rowBgClass = isAlternative
+                const isPreviewSelected = activePreviewMode?.mode === m.mode;
+                const rowBgClass = isPreviewSelected
+                  ? "bg-accent-wash"
+                  : isAlternative
                   ? "bg-success-surface"
                   : isCurrent
                   ? "bg-canvas"
@@ -200,8 +331,11 @@ export function CommuteOptimizer({
                 return (
                   <tr
                     key={m.mode}
-                    className={`transition-colors ${
-                      isAlternative
+                    onClick={() => setSelectedMode(m.mode)}
+                    className={`cursor-pointer transition-colors ${
+                      isPreviewSelected
+                        ? "bg-accent-wash"
+                        : isAlternative
                         ? "bg-success-surface"
                         : isCurrent
                         ? "bg-canvas"
@@ -209,9 +343,22 @@ export function CommuteOptimizer({
                     }`}
                   >
                     <td
-                      className={`sticky left-0 z-10 py-3 px-4 font-semibold text-ink border-r border-subtle ${rowBgClass}`}
+                      className={`sticky left-0 z-10 py-2 px-4 font-semibold text-ink border-r border-subtle ${rowBgClass}`}
                     >
-                      <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-pressed={isPreviewSelected}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedMode(m.mode);
+                        }}
+                        className="w-full min-h-[44px] flex items-center gap-2 text-left rounded-md focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        <EnvironmentalBadgeIcon
+                          kind={m.mode}
+                          tone={isPreviewSelected ? "accent" : "default"}
+                          size="xs"
+                        />
                         <span>{m.label}</span>
                         {isCurrent && (
                           <span className="text-xs px-1.5 py-0.5 rounded bg-obsidian text-ink-on-dark font-semibold">
@@ -223,7 +370,7 @@ export function CommuteOptimizer({
                             PICK
                           </span>
                         )}
-                      </div>
+                      </button>
                     </td>
 
                     <td className="py-3 px-3 font-mono tabular-nums text-ink-secondary">
@@ -275,7 +422,7 @@ export function CommuteOptimizer({
             {plan.sustainableAlternatives.map((alt, idx) => (
               <div
                 key={idx}
-                className="rounded-lg border border-subtle bg-canvas p-4 sm:p-5 text-xs flex flex-col justify-between gap-3"
+                className="rounded-lg border border-subtle bg-canvas p-4 sm:p-5 text-xs flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:shadow-level-2 transition-all duration-150"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1.5">

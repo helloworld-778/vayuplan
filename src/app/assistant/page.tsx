@@ -12,6 +12,7 @@ import {
 import { ComputedAnalytics } from "@/lib/ai/types";
 import { EVALUATOR_PRESETS, EvaluatorPreset } from "@/lib/presets";
 import { TopBar } from "@/components/TopBar";
+import { AtmosphericLayer } from "@/components/AtmosphericLayer";
 import { TelemetryHero } from "@/components/TelemetryHero";
 import {
   TodaysSmartBrief,
@@ -411,8 +412,20 @@ function AssistantWorkspaceContent() {
     }
   };
 
+  const isCityFullyReady =
+    !isTelemetryLoading &&
+    !isPlanLoading &&
+    snapshot !== null &&
+    plan !== null &&
+    analytics !== null;
+
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-ink overflow-x-clip">
+    <div className="relative min-h-screen flex flex-col bg-canvas text-ink overflow-x-clip">
+      <AtmosphericLayer
+        category={snapshot?.category ?? null}
+        variant="canvas"
+        className="h-[340px] bottom-auto"
+      />
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {liveAnnouncement}
       </div>
@@ -422,7 +435,7 @@ function AssistantWorkspaceContent() {
         data-testid="assistant-background-shell"
         inert={isMobileCopilotOpen || undefined}
         aria-hidden={isMobileCopilotOpen || undefined}
-        className="flex-1 flex flex-col"
+        className="relative flex-1 flex flex-col"
       >
         <TopBar
           currentLocation={location}
@@ -430,6 +443,8 @@ function AssistantWorkspaceContent() {
           activePresetId={activePresetId}
           onSelectPreset={handleSelectPreset}
           isLoading={isTelemetryLoading}
+          activePresetCategory={snapshot?.category ?? null}
+          isPresetReady={isCityFullyReady}
         />
 
         <main
@@ -519,6 +534,10 @@ function AssistantWorkspaceContent() {
                     onRetryPlan={handleRetryPlan}
                     activeTab={activeTab}
                     onTabChange={setActiveTab}
+                    onApplyProfile={(updated) => {
+                      handleChangeProfile(updated);
+                      handleApplyPlan(updated);
+                    }}
                   />
                 </div>
               )}

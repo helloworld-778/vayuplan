@@ -13,13 +13,25 @@ import { SafetyStatus } from "@/lib/calculators/exposure-windows";
 import { HourlyExposureChart } from "./HourlyExposureChart";
 import { MechanismDisclosure } from "./MechanismDisclosure";
 import {
+  EnvironmentalBadgeIcon,
+  type EnvironmentalObjectKind,
+} from "./EnvironmentalBadgeIcon";
+import {
   Clock,
-  ArrowRight,
   ShieldAlert,
   ShieldCheck,
   AlertCircle,
-  Wind,
 } from "lucide-react";
+
+const DAYPART_BADGE_KIND: Record<
+  "morning" | "afternoon" | "evening" | "night",
+  EnvironmentalObjectKind
+> = {
+  morning: "morning",
+  afternoon: "afternoon",
+  evening: "evening",
+  night: "sanctuary",
+};
 
 interface RoutinePlannerProps {
   snapshot: AirQualitySnapshot;
@@ -62,7 +74,7 @@ function EffortBadge({ level }: { level: EffortLevel }) {
 
 function ActionRow({ item }: { item: ActionRecommendation }) {
   return (
-    <article className="rounded-lg border border-subtle bg-canvas p-4 sm:p-5 flex flex-col justify-between gap-3">
+    <article className="rounded-lg border border-subtle bg-canvas p-4 sm:p-5 flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:shadow-level-2 transition-all duration-150">
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
@@ -110,12 +122,8 @@ export function RoutinePlanner({
 
       {/* Quantified Timing & Aeration Summary Ledger (symmetrical 2-col hairline grid) */}
       <div className="rounded-xl border border-subtle bg-border-subtle gap-px grid grid-cols-1 md:grid-cols-2 overflow-hidden elevation-1">
-        <div className="bg-surface p-4 sm:p-5 flex items-start gap-3">
-          <div
-            className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${NAQI_THEMES.Good.badgeBg}`}
-          >
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </div>
+        <div className="bg-surface hover:bg-canvas transition-colors p-4 sm:p-5 flex items-start gap-3">
+          <EnvironmentalBadgeIcon kind="afternoon" tone="success" size="md" />
           <div>
             <h3 className="text-xs font-semibold text-ink">
               Temporal Activity Shifting Potential
@@ -130,16 +138,12 @@ export function RoutinePlanner({
           </div>
         </div>
 
-        <div className="bg-surface p-4 sm:p-5 flex items-start gap-3">
-          <div
-            className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${
-              exposureWindows.bestVentilationWindow
-                ? NAQI_THEMES.Good.badgeBg
-                : NAQI_THEMES["Very Poor"].badgeBg
-            }`}
-          >
-            <Wind className="w-4 h-4" aria-hidden="true" />
-          </div>
+        <div className="bg-surface hover:bg-canvas transition-colors p-4 sm:p-5 flex items-start gap-3">
+          <EnvironmentalBadgeIcon
+            kind={exposureWindows.bestVentilationWindow ? "windows_open" : "windows_sealed"}
+            tone={exposureWindows.bestVentilationWindow ? "success" : "danger"}
+            size="md"
+          />
           <div>
             <h3 className="text-xs font-semibold text-ink">
               Natural Ventilation Window
@@ -174,13 +178,20 @@ export function RoutinePlanner({
               return (
                 <div
                   key={dpKey}
-                  className="p-4 text-xs flex flex-col justify-between gap-3 bg-surface min-w-0"
+                  className="p-4 text-xs flex flex-col justify-between gap-3 bg-surface hover:bg-canvas transition-colors min-w-0"
                 >
                   <div>
-                    <div className="flex flex-wrap items-center justify-between gap-1 mb-2">
-                      <span className="font-semibold text-ink text-sm">
-                        {dp.label}
-                      </span>
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+                      <div className="inline-flex items-center gap-2 min-w-0">
+                        <EnvironmentalBadgeIcon
+                          kind={DAYPART_BADGE_KIND[dpKey]}
+                          tone={isSafe ? "success" : isAvoid ? "danger" : "warning"}
+                          size="xs"
+                        />
+                        <span className="font-semibold text-ink text-sm">
+                          {dp.label}
+                        </span>
+                      </div>
                       <span className="text-xs font-mono tabular-nums text-ink-muted">
                         {dp.hoursRange}
                       </span>

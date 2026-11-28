@@ -81,7 +81,7 @@ export function ArchitecturePipeline() {
                   delay: index * 0.06,
                   ease: [0.16, 1, 0.3, 1],
                 }}
-                className="rounded-xl border border-dark bg-obsidian-elevated p-6 flex flex-col justify-between gap-5"
+                className="rounded-xl border border-dark bg-obsidian-elevated p-6 flex flex-col justify-between gap-5 hover:-translate-y-0.5 hover:border-accent-on-dark/60 transition-all duration-150"
               >
                 <div>
                   <div className="flex items-center justify-between gap-3">

@@ -24,6 +24,7 @@ interface WorkspaceTabsProps {
   onRetryPlan?: () => void;
   activeTab?: AnalyticalTabKey;
   onTabChange?: (tab: AnalyticalTabKey) => void;
+  onApplyProfile?: (updated: HouseholdProfile) => void;
 }
 
 interface TabMeta {
@@ -48,6 +49,7 @@ export function WorkspaceTabs({
   onRetryPlan,
   activeTab: controlledTab,
   onTabChange,
+  onApplyProfile,
 }: WorkspaceTabsProps) {
   const [internalTab, setInternalTab] = useState<AnalyticalTabKey>("routine");
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -209,6 +211,7 @@ export function WorkspaceTabs({
                   profile={profile}
                   plan={plan}
                   analytics={analytics}
+                  onApplyProfile={onApplyProfile}
                 />
               )}
             </motion.div>

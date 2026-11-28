@@ -72,7 +72,7 @@ export function ScenarioLaunchers() {
             <Link
               key={preset.id}
               href={`/assistant?preset=${encodeURIComponent(preset.id)}`}
-              className="group rounded-xl border border-subtle bg-surface p-6 elevation-1 hover:border-accent hover:-translate-y-0.5 active:scale-[0.99] hover:elevation-2 transition-all flex flex-col justify-between gap-4 min-h-[44px]"
+              className="group rounded-xl border border-subtle bg-surface p-6 elevation-1 hover:border-accent hover:-translate-y-0.5 active:scale-[0.99] hover:shadow-level-2 transition-all duration-150 flex flex-col justify-between gap-4 min-h-[44px]"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">

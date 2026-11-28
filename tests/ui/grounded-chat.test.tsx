@@ -143,4 +143,47 @@ describe("GroundedChat Component", () => {
       expect(screen.getByText(/Keep balcony doors sealed/i)).toBeInTheDocument();
     });
   });
+
+  it("shows 'Clearing the haze...' loading indicator during pending request and truncates long city header chips", async () => {
+    let resolveChat!: (res: Response) => void;
+    global.fetch = vi.fn().mockImplementation(
+      () =>
+        new Promise<Response>((res) => {
+          resolveChat = res;
+        })
+    );
+
+    const longCitySnapshot: AirQualitySnapshot = {
+      ...mockSnapshot,
+      location: {
+        ...mockSnapshot.location,
+        name: "Thiruvananthapuram Central",
+      },
+    };
+
+    render(<GroundedChat snapshot={longCitySnapshot} profile={mockProfile} />);
+
+    const cityChip = screen.getByText(/Thiruvananthapuram Central · NAQI 260/);
+    expect(cityChip.className).toContain("truncate");
+    expect(cityChip.className).toContain("max-w-[140px]");
+
+    const composer = screen.getByPlaceholderText(/Ask anything about today's air quality/i);
+    fireEvent.change(composer, { target: { value: "Is outdoor running safe?" } });
+    fireEvent.keyDown(composer, { key: "Enter", shiftKey: false });
+
+    expect(await screen.findByText(/Clearing the haze\.\.\./i)).toBeInTheDocument();
+
+    resolveChat({
+      ok: true,
+      json: async () => ({
+        answer: "Smog cleared cleanly.",
+        mode: "ai",
+        citedMetrics: ["NAQI 260"],
+      }),
+    } as Response);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Smog cleared cleanly/i)).toBeInTheDocument();
+    });
+  });
 });

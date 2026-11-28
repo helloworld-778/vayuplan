@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { CommuteOptimizer } from "@/components/CommuteOptimizer";
 import { AirQualitySnapshot, HouseholdProfile, AssistantPlanResponse } from "@/types/air-quality";
 import { ComputedAnalytics } from "@/lib/ai/types";
@@ -163,5 +163,27 @@ describe("CommuteOptimizer Component", () => {
     );
 
     expect(screen.queryByText(/Critical Active Transit Safety Warning/i)).not.toBeInTheDocument();
+  });
+
+  it("updates live comparison preview strip when selecting any transit mode row", () => {
+    const moderateSnapshot = createMockSnapshot(140);
+    render(
+      <CommuteOptimizer
+        snapshot={moderateSnapshot}
+        profile={mockProfile}
+        plan={mockPlan}
+        analytics={mockAnalytics}
+      />
+    );
+
+    const preview = screen.getByTestId("commute-mode-preview");
+    expect(preview).toHaveTextContent("Comparing Metro Rail vs. Two-Wheeler");
+
+    const soloCarBtn = screen.getByRole("button", { name: /Solo Car/i });
+    fireEvent.click(soloCarBtn);
+    expect(soloCarBtn).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("commute-mode-preview")).toHaveTextContent(
+      "Comparing Solo Car vs. Two-Wheeler"
+    );
   });
 });

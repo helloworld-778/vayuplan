@@ -84,7 +84,7 @@ export function ThreePillarsSection() {
             return (
               <article
                 key={pillar.id}
-                className="bg-surface p-6 sm:p-7 flex flex-col justify-between gap-5"
+                className="bg-surface hover:bg-canvas p-6 sm:p-7 flex flex-col justify-between gap-5 transition-colors duration-150"
               >
                 <div>
                   <div className="flex items-center gap-3">

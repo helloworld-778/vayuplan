@@ -218,7 +218,7 @@ export function TodaysSmartBrief({
             whileTap={{ scale: 0.98 }}
             type="button"
             onClick={handleAskAboutBrief}
-            className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-lg bg-accent-wash hover:bg-accent text-accent hover:text-white border border-accent-border hover:border-accent text-xs font-semibold transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-lg bg-accent-wash hover:bg-accent text-accent hover:text-white border border-accent text-xs font-semibold transition-colors shrink-0"
           >
             <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Ask Copilot about this brief</span>
@@ -241,7 +241,7 @@ export function TodaysSmartBrief({
             whileTap={{ scale: 0.98 }}
             type="button"
             onClick={() => onJumpToTab("routine")}
-            className="min-w-0 text-left rounded-lg border border-subtle bg-subtle hover:bg-accent-wash hover:border-accent p-3.5 min-h-[44px] transition-colors flex flex-col justify-between gap-2 group"
+            className="min-w-0 text-left rounded-lg border border-subtle bg-subtle hover:bg-accent-wash hover:border-accent hover:-translate-y-0.5 hover:shadow-level-2 p-3.5 min-h-[44px] transition-all duration-150 flex flex-col justify-between gap-2 group"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted group-hover:text-accent">
@@ -267,7 +267,7 @@ export function TodaysSmartBrief({
             whileTap={{ scale: 0.98 }}
             type="button"
             onClick={() => onJumpToTab("commute")}
-            className="min-w-0 text-left rounded-lg border border-subtle bg-subtle hover:bg-accent-wash hover:border-accent p-3.5 min-h-[44px] transition-colors flex flex-col justify-between gap-2 group"
+            className="min-w-0 text-left rounded-lg border border-subtle bg-subtle hover:bg-accent-wash hover:border-accent hover:-translate-y-0.5 hover:shadow-level-2 p-3.5 min-h-[44px] transition-all duration-150 flex flex-col justify-between gap-2 group"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted group-hover:text-accent">
@@ -293,7 +293,7 @@ export function TodaysSmartBrief({
             whileTap={{ scale: 0.98 }}
             type="button"
             onClick={() => onJumpToTab("indoor")}
-            className="min-w-0 text-left rounded-lg border border-subtle bg-subtle hover:bg-accent-wash hover:border-accent p-3.5 min-h-[44px] transition-colors flex flex-col justify-between gap-2 group"
+            className="min-w-0 text-left rounded-lg border border-subtle bg-subtle hover:bg-accent-wash hover:border-accent hover:-translate-y-0.5 hover:shadow-level-2 p-3.5 min-h-[44px] transition-all duration-150 flex flex-col justify-between gap-2 group"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted group-hover:text-accent">
