@@ -334,8 +334,18 @@ export async function fetchLiveAirQuality(
       currentIndex = times.indexOf(openMeteoData.current.time);
     }
     if (currentIndex === -1 && times.length > 0) {
-      const nowIsoHour = new Date().toISOString().slice(0, 13);
-      currentIndex = times.findIndex((t) => t.startsWith(nowIsoHour));
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        hour12: false,
+      }).formatToParts(now);
+      const getPart = (type: string) => parts.find((p) => p.type === type)?.value || "";
+      const istHourPrefix = `${getPart("year")}-${getPart("month")}-${getPart("day")}T${getPart("hour")}`;
+      currentIndex = times.findIndex((t) => t.startsWith(istHourPrefix));
       if (currentIndex === -1) {
         currentIndex = times.length > 24 ? 24 : 0;
       }

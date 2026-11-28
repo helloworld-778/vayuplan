@@ -14,6 +14,7 @@ import { calculatePollutantSubIndex, getNaqiCategory } from "@/lib/aqi/naqi";
 import { getNaqiTheme, NAQI_THEMES } from "@/lib/aqi/theme";
 import { EnvironmentalBadgeIcon } from "./EnvironmentalBadgeIcon";
 import { MechanismDisclosure } from "./MechanismDisclosure";
+import { ParticulateCanvas } from "./ParticulateCanvas";
 import {
   Home,
   Wind,
@@ -361,6 +362,50 @@ export function IndoorActionLab({
                 )}
               </div>
             )}
+          </div>
+
+          {/* Live Dual Particulate Chamber: Ambient Outdoor vs Simulated Indoor Clearance */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="relative h-20 rounded-lg border border-subtle bg-subtle overflow-hidden p-2.5 flex flex-col justify-between">
+              <ParticulateCanvas
+                pm25={outdoorPm25}
+                variant="chamber"
+                label="Ambient Outdoor Chamber"
+              />
+              <div className="relative z-10 flex items-center justify-between text-xs">
+                <span className="font-semibold text-ink">Outdoor Atmosphere</span>
+                <span className="font-mono tabular-nums text-xs font-bold text-ink bg-surface/85 px-1.5 py-0.5 rounded border border-subtle">
+                  {outdoorPm25} µg/m³
+                </span>
+              </div>
+              <div className="relative z-10 text-xs text-ink-muted">
+                Unfiltered baseline particulate field
+              </div>
+            </div>
+
+            <div className="relative h-20 rounded-lg border border-subtle bg-canvas overflow-hidden p-2.5 flex flex-col justify-between">
+              <ParticulateCanvas
+                pm25={simMetrics.simulatedPm25}
+                variant="chamber"
+                label="Simulated Indoor Clearing Chamber"
+              />
+              <div className="relative z-10 flex items-center justify-between text-xs">
+                <span className="font-semibold text-ink">Indoor Clearing Chamber</span>
+                <span className="font-mono tabular-nums text-xs font-bold text-ink bg-surface/85 px-1.5 py-0.5 rounded border border-subtle">
+                  {simMetrics.simulatedPm25} µg/m³
+                </span>
+              </div>
+              <div className="relative z-10 text-xs text-ink-muted flex items-center justify-between">
+                <span>
+                  {simPurifier ? "HEPA capture active (-65%)" : "Passive envelope"}
+                </span>
+                {simMetrics.reductionPercent > 0 && (
+                  <span className="text-success font-semibold font-mono text-xs">
+                    -{simMetrics.reductionPercent}% PM2.5
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">

@@ -37,6 +37,70 @@ interface GroundedChatProps {
   className?: string;
 }
 
+function formatInlineBold(text: string): React.ReactNode[] {
+  const parts = text.split(/(\*\*.*?\*\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length >= 4) {
+      return (
+        <strong key={i} className="font-semibold text-ink">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return part;
+  });
+}
+
+function FormattedMessageText({ text }: { text: string }) {
+  const lines = text.split("\n");
+  const elements: React.ReactNode[] = [];
+  let currentList: React.ReactNode[] = [];
+
+  const flushList = () => {
+    if (currentList.length > 0) {
+      elements.push(
+        <ul
+          key={`ul-${elements.length}`}
+          className="space-y-1 my-1.5 pl-4 list-disc list-outside text-ink-secondary marker:text-accent"
+        >
+          {currentList}
+        </ul>
+      );
+      currentList = [];
+    }
+  };
+
+  lines.forEach((rawLine, idx) => {
+    const line = rawLine.trim();
+    if (!line) {
+      flushList();
+      return;
+    }
+
+    if (line.startsWith("- ") || line.startsWith("* ")) {
+      const itemContent = line.slice(2);
+      currentList.push(
+        <li key={`li-${idx}`} className="text-xs sm:text-sm leading-relaxed">
+          {formatInlineBold(itemContent)}
+        </li>
+      );
+    } else {
+      flushList();
+      elements.push(
+        <p
+          key={`p-${idx}`}
+          className="text-xs sm:text-sm leading-relaxed text-ink-secondary"
+        >
+          {formatInlineBold(line)}
+        </p>
+      );
+    }
+  });
+
+  flushList();
+  return <div className="space-y-1.5">{elements}</div>;
+}
+
 function TypingDotsIndicator({
   shouldReduceMotion,
 }: {
@@ -279,24 +343,24 @@ export function GroundedChat({
       </div>
 
       {/* Frameless Canvas Stream */}
-      <div className="flex-1 p-5 space-y-5 overflow-y-auto overscroll-contain bg-surface">
+      <div className="flex-1 p-4 sm:p-5 space-y-5 overflow-y-auto overscroll-contain bg-surface vayu-scroll">
         {messages.length === 0 ? (
-          <div className="space-y-5 py-1">
+          <div className="space-y-4 py-1">
             <div>
               <p className="text-sm font-semibold text-ink">
                 Live Telemetry Advisor Ready
               </p>
-              <p className="mt-1.5 text-xs text-ink-secondary leading-relaxed">
+              <p className="mt-1 text-xs text-ink-secondary leading-relaxed">
                 Ask about your schedule, transit exposure, masks, or home ventilation in{" "}
                 {city}. Answers cite live CPCB telemetry and microenvironment math directly.
               </p>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               <p className="text-xs font-medium text-ink-muted">
                 Suggested prompts for your context
               </p>
-              <div className="grid grid-cols-1 gap-2">
+              <div className="grid grid-cols-1 gap-1.5">
                 {starterQuestions.map((q, idx) => (
                   <motion.button
                     whileHover={shouldReduceMotion ? undefined : { y: -1 }}
@@ -305,9 +369,10 @@ export function GroundedChat({
                     type="button"
                     disabled={isLoading}
                     onClick={() => handleSubmit(q)}
-                    className="p-3.5 min-h-[44px] text-xs text-ink bg-canvas border border-control hover:border-accent hover:bg-accent-wash hover:shadow-level-2 rounded-lg transition-all duration-150 text-left leading-relaxed"
+                    className="py-2.5 px-3 min-h-[44px] text-xs text-ink bg-canvas border border-control hover:border-accent hover:bg-accent-wash rounded-lg transition-all duration-150 text-left leading-snug flex items-center justify-between gap-2"
                   >
-                    &ldquo;{q}&rdquo;
+                    <span className="truncate">&ldquo;{q}&rdquo;</span>
+                    <Sparkles className="w-3 h-3 text-accent shrink-0 opacity-70" aria-hidden="true" />
                   </motion.button>
                 ))}
               </div>
@@ -326,7 +391,7 @@ export function GroundedChat({
                   key={m.id}
                   initial={
                     m.sender === "assistant" && !shouldReduceMotion
-                      ? { opacity: 0, y: 8, filter: "blur(6px)" }
+                      ? { opacity: 0, y: 8, filter: "blur(8px)" }
                       : { opacity: 0, y: 8 }
                   }
                   animate={
@@ -336,7 +401,7 @@ export function GroundedChat({
                   }
                   transition={
                     m.sender === "assistant" && !shouldReduceMotion
-                      ? { duration: 0.45, ease: [0.16, 1, 0.3, 1] }
+                      ? { duration: 0.52, ease: [0.16, 1, 0.3, 1] }
                       : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }
                   }
                   className={`flex flex-col ${
@@ -379,8 +444,8 @@ export function GroundedChat({
                         </span>
                       </div>
 
-                      <div className="space-y-1.5 whitespace-pre-line text-sm leading-relaxed text-ink-secondary break-words">
-                        {m.text}
+                      <div className="text-sm leading-relaxed text-ink break-words">
+                        <FormattedMessageText text={m.text} />
                       </div>
 
                       {m.citedMetrics && m.citedMetrics.length > 0 && (
@@ -477,7 +542,7 @@ export function GroundedChat({
             type="submit"
             disabled={isLoading || !question.trim()}
             aria-label="Send question"
-            className="px-4 min-h-[44px] bg-accent hover:bg-accent-hover text-white rounded-lg disabled:opacity-55 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0"
+            className="px-4 min-h-[44px] bg-accent hover:bg-accent-hover text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-subtle disabled:text-ink-muted text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0"
           >
             <Send className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Ask</span>

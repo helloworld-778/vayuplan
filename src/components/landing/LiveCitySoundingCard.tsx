@@ -8,6 +8,7 @@ import { AirQualitySnapshot, HourlyAirPoint, NaqiCategory } from "@/types/air-qu
 import { EVALUATOR_PRESETS } from "@/lib/presets";
 import { formatIstTime, getNaqiTheme } from "@/lib/aqi/theme";
 import { AtmosphericLayer } from "@/components/AtmosphericLayer";
+import { ParticulateCanvas } from "@/components/ParticulateCanvas";
 import { RadialNaqiGauge } from "@/components/RadialNaqiGauge";
 import { TelemetryBeacon } from "@/components/TelemetryBeacon";
 import {
@@ -274,6 +275,13 @@ export function LiveCitySoundingCard({
         category={isCitySettled ? snapshot.category : null}
         variant="obsidian"
       />
+      {isCitySettled && snapshot && (
+        <ParticulateCanvas
+          pm25={snapshot.pollutants.pm25 ?? 50}
+          variant="obsidian-hero"
+          label="Live city sounding particulate field"
+        />
+      )}
 
       {/* Segmented City Switcher */}
       <div className="relative px-4 sm:px-5 pt-4 pb-3 border-b border-dark bg-obsidian-elevated">

@@ -261,4 +261,22 @@ describe("HourlyExposureChart Component", () => {
       expect(screen.queryByTestId("chart-floating-tooltip")).not.toBeInTheDocument();
     });
   });
+
+  it("renders tangent slope line segment in SVG with color-coded rate on hover", () => {
+    const rampForecast = createMockForecast(24, (i) => 40 + i * 6);
+    render(
+      <HourlyExposureChart
+        hourlyForecast={rampForecast}
+        bestWindow={mockBestWindow}
+        worstWindow={mockWorstWindow}
+      />
+    );
+
+    const hit = screen.getByTestId("hour-hit-3");
+    fireEvent.pointerEnter(hit);
+
+    const tangentLine = screen.getByTestId("chart-tangent-slope-segment");
+    expect(tangentLine).toBeInTheDocument();
+    expect(tangentLine).toHaveAttribute("stroke", "#DC2626"); // rising > 3
+  });
 });

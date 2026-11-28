@@ -43,6 +43,17 @@ if (typeof window !== "undefined") {
     window.ResizeObserver = MockResizeObserver;
     globalThis.ResizeObserver = MockResizeObserver;
   }
+
+  if (typeof HTMLCanvasElement !== "undefined") {
+    HTMLCanvasElement.prototype.getContext = vi.fn().mockImplementation(() => ({
+      scale: vi.fn(),
+      clearRect: vi.fn(),
+      fillRect: vi.fn(),
+      beginPath: vi.fn(),
+      arc: vi.fn(),
+      fill: vi.fn(),
+    }));
+  }
 }
 
 afterEach(() => {

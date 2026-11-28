@@ -163,4 +163,53 @@ describe("Live Air Quality Telemetry Engine", () => {
       })
     ).rejects.toThrow(TelemetryUnavailableError);
   });
+
+  // ─── IST Forecast Slicing Fallback ────────────────────────────────
+  it("locates forecast current index using Asia/Kolkata IST hour string when current.time is omitted", async () => {
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      hour12: false,
+    }).formatToParts(now);
+    const getPart = (type: string) => parts.find((p) => p.type === type)?.value || "";
+    const istCurrentHour = `${getPart("year")}-${getPart("month")}-${getPart("day")}T${getPart("hour")}:00`;
+
+    const openMeteoWithoutCurrent = {
+      ...mockOpenMeteoResponse,
+      current: undefined,
+      hourly: {
+        time: [istCurrentHour, "2099-01-01T00:00"],
+        pm2_5: [120.0, 80.0],
+        pm10: [200.0, 150.0],
+        carbon_monoxide: [600.0, 500.0],
+        nitrogen_dioxide: [40.0, 30.0],
+        sulphur_dioxide: [10.0, 8.0],
+        ozone: [30.0, 25.0],
+      },
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string) => {
+        if (url.includes("open-meteo.com")) {
+          return Promise.resolve(new Response(JSON.stringify(openMeteoWithoutCurrent)));
+        }
+        return Promise.resolve(new Response(JSON.stringify({ status: "error" })));
+      })
+    );
+
+    const snapshot = await fetchLiveAirQuality({
+      ...testLocation,
+      lat: 28.33,
+      lon: 77.33,
+    });
+
+    expect(snapshot.hourlyForecast.length).toBeGreaterThanOrEqual(1);
+    expect(snapshot.hourlyForecast[0].timeIso).toBe(istCurrentHour);
+    expect(snapshot.hourlyForecast[0].pm25).toBe(120.0);
+  });
 });

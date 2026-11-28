@@ -123,7 +123,7 @@ describe("IndoorActionLab Component", () => {
     // Ambient Outdoor
     expect(screen.getByText("Ambient Outdoor Atmosphere")).toBeInTheDocument();
     expect(screen.getByText("220")).toBeInTheDocument();
-    expect(screen.getByText(/95 µg\/m³/)).toBeInTheDocument();
+    expect(screen.getAllByText(/95 µg\/m³/).length).toBeGreaterThanOrEqual(1);
 
     // Estimated Indoor
     expect(screen.getByText("Estimated Indoor Microenvironment")).toBeInTheDocument();

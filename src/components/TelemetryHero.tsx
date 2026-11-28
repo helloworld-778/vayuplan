@@ -8,6 +8,7 @@ import {
 } from "@/types/air-quality";
 import { formatIstTime, getNaqiTheme, NAQI_THEMES } from "@/lib/aqi/theme";
 import { AtmosphericLayer } from "@/components/AtmosphericLayer";
+import { ParticulateCanvas } from "@/components/ParticulateCanvas";
 import { RadialNaqiGauge } from "@/components/RadialNaqiGauge";
 import { RefreshCw, Radio, Database, MapPin } from "lucide-react";
 
@@ -70,8 +71,13 @@ export function TelemetryHero({
       aria-label="Live air quality telemetry"
       className="relative bg-obsidian text-ink-on-dark border border-dark rounded-xl elevation-2 overflow-hidden flex flex-col justify-between"
     >
-      {/* Living GPU-Composited AQI-Reactive Atmospheric Mist */}
+      {/* Living GPU-Composited AQI-Reactive Atmospheric Mist & Live Particulate Canvas */}
       <AtmosphericLayer category={snapshot.category} variant="obsidian" />
+      <ParticulateCanvas
+        pm25={snapshot.pollutants.pm25 ?? 50}
+        variant="obsidian-hero"
+        label="Obsidian hero particulate field"
+      />
 
       {/* Top Obsidian Command Row */}
       <div className="relative p-5 sm:p-6 border-b border-dark space-y-5">

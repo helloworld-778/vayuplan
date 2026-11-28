@@ -111,7 +111,7 @@ const PLAN_SYSTEM_PROMPT = `${BASE_GROUNDING_RULES}
 6. Output ONLY valid JSON adhering strictly to the AssistantPlanResponse schema with mode set to "ai".`;
 
 const CHAT_SYSTEM_PROMPT = `${BASE_GROUNDING_RULES}
-6. Answer the user's question concisely (2-4 sentences), factually, and directly using the supplied verified numbers. Output ONLY valid JSON with "answer" and optional "citedMetrics".`;
+6. Format the answer strictly as a 1-sentence bold actionable verdict (**verdict...**) followed by 2 to 3 concise, factually grounded bullet points (- ...), using the verified numbers. Do not include generic filler. Output ONLY valid JSON with "answer" and optional "citedMetrics".`;
 
 const ACTION_ITEM_SCHEMA: Schema = {
   type: Type.OBJECT,

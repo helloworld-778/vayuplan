@@ -359,6 +359,66 @@ export function HourlyExposureChart({
 
   const bestSpan = getWindowSpan(bestWindow);
   const worstSpan = getWindowSpan(worstWindow);
+  const isBandClose =
+    bestSpan !== null &&
+    worstSpan !== null &&
+    Math.abs(bestSpan.centerPct - worstSpan.centerPct) < 22;
+
+  const tangentData = useMemo(() => {
+    if (activePointIndex === null || coords.length === 0) return null;
+    const i = activePointIndex;
+    const current = coords[i];
+    if (!current) return null;
+
+    const prevIdx = Math.max(0, i - 1);
+    const nextIdx = Math.min(coords.length - 1, i + 1);
+
+    const prevPt = coords[prevIdx];
+    const nextPt = coords[nextIdx];
+
+    // Derivative in PM2.5 units per hour
+    const hourDelta = Math.max(1, nextIdx - prevIdx);
+    const dPm25 = (nextPt.pm25 - prevPt.pm25) / hourDelta;
+
+    // Angle in SVG pixel space
+    const dx = nextPt.x - prevPt.x;
+    const dy = nextPt.y - prevPt.y;
+    const angleRad = dx !== 0 ? Math.atan2(dy, dx) : 0;
+
+    // 36px total segment length (18px backwards, 18px forwards)
+    const segLen = 18;
+    const x1 = current.x - segLen * Math.cos(angleRad);
+    const y1 = current.y - segLen * Math.sin(angleRad);
+    const x2 = current.x + segLen * Math.cos(angleRad);
+    const y2 = current.y + segLen * Math.sin(angleRad);
+
+    let strokeColor = "var(--accent-primary)"; // steady
+    let trendLabel = "Steady";
+    let trendClass = "text-accent";
+
+    if (dPm25 > 3) {
+      strokeColor = "#DC2626"; // muted crimson rising
+      trendLabel = `+${dPm25.toFixed(1)} µg/m³/hr (Accumulating)`;
+      trendClass = "text-danger-icon";
+    } else if (dPm25 < -3) {
+      strokeColor = "#059669"; // emerald clearing
+      trendLabel = `${dPm25.toFixed(1)} µg/m³/hr (Clearing)`;
+      trendClass = "text-success";
+    } else {
+      trendLabel = `${dPm25 >= 0 ? "+" : ""}${dPm25.toFixed(1)} µg/m³/hr (Steady)`;
+    }
+
+    return {
+      x1,
+      y1,
+      x2,
+      y2,
+      strokeColor,
+      dPm25,
+      trendLabel,
+      trendClass,
+    };
+  }, [activePointIndex, coords]);
 
   const srSummary = `24-hour diurnal air quality forecast. Peak PM2.5 of ${maxPm25.toFixed(
     1
@@ -471,13 +531,24 @@ export function HourlyExposureChart({
         onPointerCancel={() => setActivePointIndex(null)}
         className="relative rounded-lg border border-subtle bg-surface p-3 select-none"
       >
-        {/* Mobile-Legible DOM HTML Zone Callout Strip (minimum 11px CSS px) */}
+        {/* Mobile-Legible DOM HTML Zone Callouts Centered Over Shaded Bands */}
         {(bestSpan || worstSpan) && (
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 pl-10">
+          <div
+            className={`relative mb-2 ml-10 transition-all duration-150 ${
+              isBandClose ? "h-14" : "h-7"
+            }`}
+          >
             {bestSpan && (
               <div
                 data-testid="chart-best-2h-band"
-                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-xs font-mono font-bold tracking-wide ${NAQI_THEMES.Good.badgeBg}`}
+                style={{
+                  left: `clamp(10%, ${bestSpan.centerPct}%, 90%)`,
+                  top:
+                    isBandClose && worstSpan && bestSpan.centerPct > worstSpan.centerPct
+                      ? "28px"
+                      : "0px",
+                }}
+                className={`absolute -translate-x-1/2 whitespace-nowrap inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-xs font-mono font-bold tracking-wide shadow-sm transition-all duration-150 ${NAQI_THEMES.Good.badgeBg}`}
               >
                 <span>BEST 2H</span>
                 <span className="font-normal opacity-90">{bestSpan.labelHours}</span>
@@ -487,7 +558,14 @@ export function HourlyExposureChart({
             {worstSpan && (
               <div
                 data-testid="chart-peak-smog-band"
-                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-xs font-mono font-bold tracking-wide ${NAQI_THEMES["Very Poor"].badgeBg}`}
+                style={{
+                  left: `clamp(10%, ${worstSpan.centerPct}%, 90%)`,
+                  top:
+                    isBandClose && bestSpan && worstSpan.centerPct >= bestSpan.centerPct
+                      ? "28px"
+                      : "0px",
+                }}
+                className={`absolute -translate-x-1/2 whitespace-nowrap inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-xs font-mono font-bold tracking-wide shadow-sm transition-all duration-150 ${NAQI_THEMES["Very Poor"].badgeBg}`}
               >
                 <span>PEAK SMOG</span>
                 <span className="font-normal opacity-90">{worstSpan.labelHours}</span>
@@ -631,6 +709,22 @@ export function HourlyExposureChart({
                   fill="var(--bg-surface)"
                   stroke="var(--accent-primary)"
                   strokeWidth="2.5"
+                />
+              )}
+
+              {/* Tangent Slope Segment Along Instantaneous Derivative */}
+              {tangentData && (
+                <line
+                  data-testid="chart-tangent-slope-segment"
+                  x1={tangentData.x1}
+                  y1={tangentData.y1}
+                  x2={tangentData.x2}
+                  y2={tangentData.y2}
+                  stroke={tangentData.strokeColor}
+                  strokeWidth="2.5"
+                  strokeDasharray="4 2.5"
+                  strokeLinecap="round"
+                  className="pointer-events-none"
                 />
               )}
 

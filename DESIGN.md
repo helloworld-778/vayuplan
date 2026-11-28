@@ -229,7 +229,18 @@ Mounted at the head of `/assistant` using `--bg-obsidian` (`#0B1412`) and `--bg-
 
 ### 4. Mobile-Legible HTML-Labeled Diurnal Curve (`HourlyExposureChart`)
 - **SVG Canvas:** Renders the monotone cubic spline, gradient area wash, shaded `BEST 2H` / `PEAK SMOG` zones, and crisp `--accent-primary` (`#0F766E`) crosshair line (`setPointerCapture` enabled for smooth mobile touch scrubbing).
-- **HTML Axis & Band Labels:** Y-axis scale ticks (`0`, `100`, `200`, `300`, `400`), X-axis IST hour markers, and `BEST 2H` / `PEAK SMOG` callout pills render in DOM HTML (`11px`–`12px` CSS floor at `375px` width) rather than inside shrinking SVG `viewBox` coordinates.
+- **HTML Axis & Band Labels:** Y-axis scale ticks (`0`, `100`, `200`, `300`, `400`), X-axis IST hour markers, and `BEST 2H` / `PEAK SMOG` callout pills render in DOM HTML (`12px` CSS floor) positioned dynamically over shaded band midpoints with anti-collision vertical offsets.
+- **Dynamic Tangent-Slope Derivative Indicator:** During interactive hover or mobile touch scrub, renders a crisp dashed tangent slope segment along the instantaneous derivative $\frac{d(\text{PM}_{2.5})}{dt}$, color-coded by trend direction (crimson for rapid accumulation `> +3 µg/m³/hr`, emerald for rapid clearing `< -3 µg/m³/hr`, pine-teal for steady air).
+
+### 5. Live HTML5 Particulate Canvas Engine (`ParticulateCanvas`)
+- **GPU-Composited Micro-Physics:** Lightweight, zero-dependency HTML5 `<canvas>` simulation scaling particle count from `14` to `95` motes strictly proportional to real-time `PM2.5` (`µg/m³`).
+- **Telemetry & Chamber Integration:** Mounted seamlessly inside dark Obsidian Telemetry surfaces (`LiveCitySoundingCard`, `TelemetryHero`) with atmospheric haze and warm-amber smog motes, and in `IndoorActionLab` as a dual-chamber comparator strip (Outdoor Ambient vs. Indoor Action Chamber) showing live particulate clearance in real time.
+- **Accessibility & Motion Restraint:** `aria-hidden="true"`, `pointer-events-none`, and completely pauses `requestAnimationFrame` loop on `prefers-reduced-motion: reduce`, rendering a static, calibrated low-density ambient backdrop without CPU or GPU battery drain.
+
+### 6. High-Craft Copilot Styling & Typography (`.vayu-scroll`)
+- **Structured Synthesis Format:** AI copilot responses strictly follow a single-sentence **bold actionable verdict** followed by 2–3 structured bullet points with inline `.tabular-nums` metric callouts.
+- **Fluid Blur-to-Sharp Shimmer:** Copilot responses enter with a subtle 520ms atmospheric clearing sweep (`filter: blur(8px) -> blur(0px)`).
+- **Subtle Custom Scrollbars:** Overflow panes utilize `.vayu-scroll` (`scrollbar-width: thin; scrollbar-color: var(--border-control) transparent`) maintaining calm, non-intrusive container edges without default OS scrollbar visual clutter.
 
 ---
 
