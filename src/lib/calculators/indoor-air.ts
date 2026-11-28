@@ -58,12 +58,13 @@ export interface IndoorAirAnalysis {
   ventilationDirective: VentilationDirective;
   ventilationAdvisory: string;
   interventions: IndoorIntervention[];
+  estimatedRangeUgM3: { low: number; high: number };
 }
 
 // ─── Pure Calculation Helper ────────────────────────────────────────
 
 /**
- * Computes estimated steady-state indoor PM2.5 (µg/m³).
+ * Computes estimated steady-state indoor PM2.5 (µg/m³), rounded to integer.
  *
  * Formula:
  *   Raw Indoor = (Outdoor PM2.5 * Infiltration Factor) + Indoor Sources
@@ -87,7 +88,7 @@ export function calculateIndoorPm25(
     : 0;
 
   const indoorPm25 = rawIndoor * (1 - purifierFactor);
-  return Number(indoorPm25.toFixed(1));
+  return Math.round(indoorPm25);
 }
 
 // ─── Ventilation Directive Helper ───────────────────────────────────
@@ -274,6 +275,11 @@ export function analyzeIndoorAir(
     });
   }
 
+  const estimatedRangeUgM3 = {
+    low: Math.round(currentIndoorPm25 * 0.75),
+    high: Math.round(currentIndoorPm25 * 1.25),
+  };
+
   return {
     outdoorPm25,
     outdoorNaqi,
@@ -283,5 +289,6 @@ export function analyzeIndoorAir(
     ventilationDirective: directive,
     ventilationAdvisory: advisory,
     interventions,
+    estimatedRangeUgM3,
   };
 }

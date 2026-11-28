@@ -140,15 +140,15 @@ describe("Commute Mode Exposure & Emissions Optimizer", () => {
         currentCommuteMode: "petrol_car",
       };
 
-      // Petrol car: 170 g CO2/km -> 20 km * 170 = 3400 g CO2/day
+      // Petrol car: 140 g CO2/km -> 20 km * 140 = 2800 g CO2/day
       // Metro: 28 g CO2/km -> 20 km * 28 = 560 g CO2/day
-      // Daily difference = 3400 - 560 = 2840 g = 2.84 kg
-      // Monthly 22 days = 2.84 * 22 = 62.48 kg CO2 saved
+      // Daily difference = 2800 - 560 = 2240 g = 2.24 kg
+      // Monthly 22 days = 2.24 * 22 = 49.28 kg CO2 saved
       const result = analyzeCommuteImpact(carProfile, 100, 180);
       const metro = result.modes.find((m) => m.mode === "metro_transit")!;
 
       expect(metro.dailyCo2Grams).toBe(560);
-      expect(metro.monthlyCo2SavedKg).toBe(62.48);
+      expect(metro.monthlyCo2SavedKg).toBe(49.28);
 
       // Tailpipe PM2.5:
       // Petrol car: 0.045 g/km -> 20 km * 0.045 = 0.9 g/day

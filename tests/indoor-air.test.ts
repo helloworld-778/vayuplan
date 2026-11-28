@@ -129,6 +129,10 @@ describe("Indoor Air Quality Infiltration & Action Lab", () => {
       const analysis = analyzeIndoorAir(baseProfile, outdoorPm25, outdoorNaqi);
 
       expect(analysis.estimatedIndoorPm25).toBeGreaterThan(0);
+      expect(Number.isInteger(analysis.estimatedIndoorPm25)).toBe(true);
+      expect(analysis.estimatedRangeUgM3).toBeDefined();
+      expect(analysis.estimatedRangeUgM3.low).toBeLessThanOrEqual(analysis.estimatedIndoorPm25);
+      expect(analysis.estimatedRangeUgM3.high).toBeGreaterThanOrEqual(analysis.estimatedIndoorPm25);
       expect(analysis.ventilationDirective).toBe("SEAL_WINDOWS");
       expect(analysis.interventions.length).toBeGreaterThanOrEqual(3);
 

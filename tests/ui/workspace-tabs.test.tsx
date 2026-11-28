@@ -16,6 +16,8 @@ const mockSnapshot: AirQualitySnapshot = {
   stationName: "Delhi Central",
   fetchedAt: "2026-11-20T10:00:00Z",
   isFallback: false,
+  stationObservedAt: "2026-11-20T10:00:00Z",
+  isDataDelayed: false,
 };
 
 const mockProfile: HouseholdProfile = {
@@ -98,6 +100,7 @@ const mockAnalytics: ComputedAnalytics = {
     ventilationDirective: "SEAL_WINDOWS",
     ventilationAdvisory: "Seal windows to minimize outdoor infiltration.",
     interventions: [],
+    estimatedRangeUgM3: { low: 50, high: 82 },
   },
 };
 

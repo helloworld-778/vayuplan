@@ -48,19 +48,70 @@ function getPlanCacheKey(
   return `plan_${modelsKey}_${loc}_${naqi}_${profKey}`;
 }
 
+export const ENUM_HUMAN_LABELS: Record<string, string> = {
+  // Directives
+  SEAL_WINDOWS: "Keep windows tightly sealed",
+  BRIEF_VENTILATION: "Brief controlled ventilation (15–20 mins)",
+  OPEN_WINDOWS: "Open windows for natural airflow",
+  // Commute modes
+  petrol_car: "Petrol car (closed cabin)",
+  two_wheeler: "Two-wheeler (motorbike/scooter)",
+  metro_transit: "Metro transit rail",
+  carpool: "Carpool / Shared cab",
+  bicycle_walk: "Bicycle or walking",
+  work_from_home: "Work from home / Remote",
+  // Personas
+  commuter: "Daily urban commuter",
+  family_with_kids: "Family with young children",
+  senior_citizen: "Senior citizen",
+  student_athlete: "Student athlete",
+  // Masks
+  none: "No mask",
+  cloth: "Cloth mask",
+  surgical: "Surgical mask",
+  n95: "N95 / FFP2 respirator",
+  // Windows state
+  open: "Open windows",
+  cracked: "Partially open windows",
+  sealed: "Tightly sealed windows",
+};
+
+/**
+ * Strips raw code enums, variable identifiers, and snake_case codes from text,
+ * replacing them with natural English phrasing.
+ */
+export function sanitizeEnumLeaks(text: string): string {
+  if (!text || typeof text !== "string") return text;
+  let result = text;
+  result = result.replace(/\bSEAL_WINDOWS\b/g, "keep windows tightly sealed");
+  result = result.replace(/\bBRIEF_VENTILATION\b/g, "brief ventilation");
+  result = result.replace(/\bOPEN_WINDOWS\b/g, "open windows for fresh air");
+  result = result.replace(/\bpetrol_car\b/g, "petrol car");
+  result = result.replace(/\btwo_wheeler\b/g, "two-wheeler");
+  result = result.replace(/\bmetro_transit\b/g, "metro transit");
+  result = result.replace(/\bcarpool\b/g, "carpool");
+  result = result.replace(/\bbicycle_walk\b/g, "cycling or walking");
+  result = result.replace(/\bwork_from_home\b/g, "working from home");
+  result = result.replace(/\bfamily_with_kids\b/g, "family with kids");
+  result = result.replace(/\bsenior_citizen\b/g, "senior citizen");
+  result = result.replace(/\bstudent_athlete\b/g, "student athlete");
+  return result;
+}
+
 const BASE_GROUNDING_RULES = `You are VayuPlan's Expert Urban Air Quality Advisor for India (Google Prompt Wars Challenge 6).
 
 CRITICAL INSTRUCTIONS & GROUNDING RULES:
 1. NEVER INVENT OR ALTER ANY METRICS. Use and cite ONLY the verified telemetry, exposure window hours, inhaled PM2.5 doses, and emissions numbers supplied in the user context.
 2. Tailor every recommendation specifically to the user's Indian urban environment, their persona, respiratory health status, commute mode, and home setup.
 3. For every recommendation, detail the concrete physical mechanism ("whyMechanism") and the exact quantified impact ("directImpact").
-4. CRITICAL SAFETY GUARD: When ambient NAQI > 200 (Poor, Very Poor, or Severe), you MUST NEVER advise or encourage outdoor jogging, cycling, or active commuting. Emphasize indoor alternatives and N95 protection.`;
+4. CRITICAL SAFETY GUARD: When ambient NAQI > 200 (Poor, Very Poor, or Severe), you MUST NEVER advise or encourage outdoor jogging, cycling, or active commuting. Emphasize indoor alternatives and N95 protection.
+5. STRICT NEGATIVE CONSTRAINT: NEVER use raw code enums, internal identifiers, or snake_case / UPPER_CASE technical codes (such as SEAL_WINDOWS, BRIEF_VENTILATION, OPEN_WINDOWS, petrol_car, two_wheeler, metro_transit, family_with_kids, work_from_home) in your output. Always translate them into clean, natural English phrases (e.g. "keep windows sealed", "two-wheeler", "metro rail", "family with children").`;
 
 const PLAN_SYSTEM_PROMPT = `${BASE_GROUNDING_RULES}
-5. Output ONLY valid JSON adhering strictly to the AssistantPlanResponse schema with mode set to "ai".`;
+6. Output ONLY valid JSON adhering strictly to the AssistantPlanResponse schema with mode set to "ai".`;
 
 const CHAT_SYSTEM_PROMPT = `${BASE_GROUNDING_RULES}
-5. Answer the user's question concisely (2-4 sentences), factually, and directly using the supplied verified numbers. Output ONLY valid JSON with "answer" and optional "citedMetrics".`;
+6. Answer the user's question concisely (2-4 sentences), factually, and directly using the supplied verified numbers. Output ONLY valid JSON with "answer" and optional "citedMetrics".`;
 
 const ACTION_ITEM_SCHEMA: Schema = {
   type: Type.OBJECT,
@@ -487,21 +538,32 @@ function normalizeActionArray(raw: unknown): unknown {
       return item;
     }
     const mapped = remapObjectKeys(item, ACTION_KEY_MAP);
+    const title =
+      typeof mapped.title === "string"
+        ? sanitizeEnumLeaks(mapped.title.trim())
+        : mapped.title;
+    const action =
+      typeof mapped.action === "string"
+        ? sanitizeEnumLeaks(mapped.action.trim())
+        : mapped.action;
+    const whyMechanism =
+      typeof mapped.whyMechanism === "string"
+        ? sanitizeEnumLeaks(mapped.whyMechanism.trim())
+        : mapped.whyMechanism;
+    const directImpact =
+      typeof mapped.directImpact === "string"
+        ? sanitizeEnumLeaks(mapped.directImpact.trim())
+        : mapped.directImpact;
+
     return {
-      title: typeof mapped.title === "string" ? mapped.title.trim() : mapped.title,
+      title,
       timeframe:
         typeof mapped.timeframe === "string"
-          ? mapped.timeframe.trim() || "Today"
+          ? sanitizeEnumLeaks(mapped.timeframe.trim()) || "Today"
           : mapped.timeframe,
-      action: typeof mapped.action === "string" ? mapped.action.trim() : mapped.action,
-      whyMechanism:
-        typeof mapped.whyMechanism === "string"
-          ? mapped.whyMechanism.trim()
-          : mapped.whyMechanism,
-      directImpact:
-        typeof mapped.directImpact === "string"
-          ? mapped.directImpact.trim()
-          : mapped.directImpact,
+      action,
+      whyMechanism,
+      directImpact,
       effortLevel: normalizeEffortLevel(mapped.effortLevel),
     };
   });
@@ -527,8 +589,10 @@ function normalizePlanPayload(
   }
 
   const mapped = remapObjectKeys(raw, PLAN_KEY_MAP);
-  const summary =
+  const rawSummary =
     typeof mapped.summary === "string" ? mapped.summary.trim() : mapped.summary;
+  const summary =
+    typeof rawSummary === "string" ? sanitizeEnumLeaks(rawSummary) : rawSummary;
   const disclaimer =
     typeof mapped.disclaimer === "string" && mapped.disclaimer.trim().length > 0
       ? mapped.disclaimer.trim()
@@ -562,12 +626,17 @@ function normalizeChatPayload(raw: unknown): Record<string, unknown> {
   }
 
   const mapped = remapObjectKeys(raw, CHAT_KEY_MAP);
+  const rawAnswer =
+    typeof mapped.answer === "string" ? mapped.answer.trim() : mapped.answer;
+  const answer =
+    typeof rawAnswer === "string" ? sanitizeEnumLeaks(rawAnswer) : rawAnswer;
+
   return {
-    answer: typeof mapped.answer === "string" ? mapped.answer.trim() : mapped.answer,
+    answer,
     citedMetrics: Array.isArray(mapped.citedMetrics)
       ? mapped.citedMetrics
           .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
-          .map((item) => item.trim())
+          .map((item) => sanitizeEnumLeaks(item.trim()))
       : undefined,
   };
 }
@@ -609,7 +678,19 @@ export async function generatePersonalizedPlan(
       pollutants: snapshot.pollutants,
       source: snapshot.source,
     },
-    userProfile: profile,
+    userProfile: {
+      persona: ENUM_HUMAN_LABELS[profile.persona] || profile.persona,
+      hasRespiratorySensitivity: profile.hasRespiratorySensitivity,
+      commuteDistanceKm: profile.commuteDistanceKm,
+      currentCommuteMode:
+        ENUM_HUMAN_LABELS[profile.currentCommuteMode] ||
+        profile.currentCommuteMode,
+      maskType: ENUM_HUMAN_LABELS[profile.maskType] || profile.maskType,
+      hasAirPurifier: profile.hasAirPurifier,
+      windowsState:
+        ENUM_HUMAN_LABELS[profile.windowsState] || profile.windowsState,
+      usesIncenseOrSolidFuel: profile.usesIncenseOrSolidFuel,
+    },
     computedPhysics: {
       exposureWindows: {
         dayparts: analytics.exposureWindows.dayparts,
@@ -621,14 +702,18 @@ export async function generatePersonalizedPlan(
       },
       commuteImpact: {
         roundTripKm: analytics.commuteImpact.roundTripKm,
-        currentMode: analytics.commuteImpact.currentMode,
+        currentMode:
+          ENUM_HUMAN_LABELS[analytics.commuteImpact.currentMode] ||
+          analytics.commuteImpact.currentMode,
         recommendedAlternative: analytics.commuteImpact.recommendedAlternative,
         maskUpgradeImpact: analytics.commuteImpact.maskUpgradeImpact,
       },
       indoorAir: {
         estimatedIndoorPm25: analytics.indoorAir.estimatedIndoorPm25,
         estimatedIndoorCategory: analytics.indoorAir.estimatedIndoorCategory,
-        ventilationDirective: analytics.indoorAir.ventilationDirective,
+        ventilationDirective:
+          ENUM_HUMAN_LABELS[analytics.indoorAir.ventilationDirective] ||
+          analytics.indoorAir.ventilationDirective,
         interventions: analytics.indoorAir.interventions,
       },
     },
@@ -739,12 +824,15 @@ export async function answerGroundedQuestion(
     );
   }
 
-  const buildFallbackChat = (fallbackReason: FallbackReason): GroundedQuestionResult => ({
-    answer: `Based on live measurements in ${snapshot.location.name}, the ambient NAQI is ${snapshot.naqi} (${snapshot.category}, dominant pollutant: ${snapshot.dominantPollutant.toUpperCase()}). Your estimated indoor PM2.5 is ${analytics.indoorAir.estimatedIndoorPm25} µg/m³ (${analytics.indoorAir.estimatedIndoorCategory}; directive: ${analytics.indoorAir.ventilationDirective}). Upgrading to an N95 mask saves ${analytics.commuteImpact.maskUpgradeImpact.savedInhaledUg} µg of PM2.5 per commute round-trip.`,
-    mode: "deterministic_fallback",
-    fallbackReason,
-    citedMetrics,
-  });
+  const buildFallbackChat = (fallbackReason: FallbackReason): GroundedQuestionResult => {
+    const rawAnswer = `Based on live measurements in ${snapshot.location.name}, the ambient NAQI is ${snapshot.naqi} (${snapshot.category}, dominant pollutant: ${snapshot.dominantPollutant.toUpperCase()}). Your estimated indoor PM2.5 is ${analytics.indoorAir.estimatedIndoorPm25} µg/m³ (${analytics.indoorAir.estimatedIndoorCategory}; directive: ${ENUM_HUMAN_LABELS[analytics.indoorAir.ventilationDirective] || "Keep windows sealed"}). Upgrading to an N95 mask saves ${analytics.commuteImpact.maskUpgradeImpact.savedInhaledUg} µg of PM2.5 per commute round-trip.`;
+    return {
+      answer: sanitizeEnumLeaks(rawAnswer),
+      mode: "deterministic_fallback",
+      fallbackReason,
+      citedMetrics,
+    };
+  };
 
   if (!apiKey) {
     console.error("[VayuPlan Gemini]", {
@@ -762,9 +850,9 @@ Live context:
 - City: ${snapshot.location.name}, ${snapshot.location.state}
 - NAQI: ${snapshot.naqi} (${snapshot.category}), Dominant: ${snapshot.dominantPollutant}
 - PM2.5: ${snapshot.pollutants.pm25} µg/m³
-- Indoor PM2.5: ${analytics.indoorAir.estimatedIndoorPm25} µg/m³ (directive: ${analytics.indoorAir.ventilationDirective})
+- Indoor PM2.5: ${analytics.indoorAir.estimatedIndoorPm25} µg/m³ (directive: ${ENUM_HUMAN_LABELS[analytics.indoorAir.ventilationDirective] || "Keep windows sealed"})
 - Cleanest window: ${analytics.exposureWindows.bestOutdoorWindow ? `${analytics.exposureWindows.bestOutdoorWindow.startHour}:00–${analytics.exposureWindows.bestOutdoorWindow.endHour}:00 (${analytics.exposureWindows.bestOutdoorWindow.avgPm25} µg/m³)` : "None"}
-- Commute: ${profile.currentCommuteMode} (${profile.commuteDistanceKm} km), Mask: ${profile.maskType}
+- Commute: ${ENUM_HUMAN_LABELS[profile.currentCommuteMode] || profile.currentCommuteMode} (${profile.commuteDistanceKm} km), Mask: ${ENUM_HUMAN_LABELS[profile.maskType] || profile.maskType}
 - Recommended switch: ${analytics.commuteImpact.recommendedAlternative ? `${analytics.commuteImpact.recommendedAlternative.label} (saves ${analytics.commuteImpact.recommendedAlternative.monthlyCo2SavedKg} kg CO2/month)` : "None"}
 
 Provide a concise (2-4 sentences), factual, and directly actionable answer citing these real numbers.`;

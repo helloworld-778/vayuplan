@@ -344,7 +344,7 @@ export function GroundedChat({
                   }`}
                 >
                   {m.sender === "user" ? (
-                    <div className="max-w-[88%] rounded-2xl rounded-br-sm bg-obsidian text-ink-on-dark px-4 py-2.5 text-sm leading-relaxed break-words">
+                    <div className="max-w-[88%] rounded-2xl rounded-br-sm bg-obsidian text-ink-on-dark px-4 py-2.5 text-sm leading-relaxed break-words selection:bg-accent-on-dark selection:text-obsidian">
                       {m.text}
                     </div>
                   ) : (

@@ -61,6 +61,17 @@ const validSnapshot = {
   stationName: "ITO, Delhi",
   fetchedAt: "2026-11-20T07:30:00Z",
   isFallback: false,
+  stationObservedAt: "2026-11-20T07:30:00Z",
+  isDataDelayed: false,
+  averagingBasis: "24h_rolling_cpcb" as const,
+  instantaneousNaqi: 225,
+  stationCoords: { lat: 28.62, lon: 77.21 },
+  stationDistanceKm: 1.2,
+  pollutantSources: {
+    pm25: "ground_station" as const,
+    pm10: "ground_station" as const,
+    no2: "cams_model" as const,
+  },
 };
 
 const validHousehold = {

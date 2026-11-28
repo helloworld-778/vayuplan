@@ -14,6 +14,7 @@ import {
   HouseholdProfile,
 } from "@/types/air-quality";
 import { ComputedAnalytics } from "@/lib/ai/types";
+import { ENUM_HUMAN_LABELS, sanitizeEnumLeaks } from "@/lib/ai/gemini-assistant";
 
 export function buildDeterministicPlan(
   snapshot: AirQualitySnapshot,
@@ -41,10 +42,17 @@ export function buildDeterministicPlan(
     });
   }
 
+  const commuteLabel =
+    ENUM_HUMAN_LABELS[profile.currentCommuteMode] ||
+    profile.currentCommuteMode.replace("_", " ");
+  const personaLabel =
+    ENUM_HUMAN_LABELS[profile.persona] ||
+    profile.persona.replace(/_/g, " ");
+
   // Morning Commute Action
   if (commuteImpact.maskUpgradeImpact.percentSaved > 0) {
     morningRecs.push({
-      title: `Upgrade to N95 Mask for ${profile.currentCommuteMode.replace("_", " ")} Commute`,
+      title: `Upgrade to N95 Mask for ${commuteLabel} Commute`,
       timeframe: "During morning transit",
       action: `Equip a properly sealed N95/FFP2 respirator before stepping out for your ${profile.commuteDistanceKm} km journey.`,
       whyMechanism:
@@ -166,7 +174,7 @@ export function buildDeterministicPlan(
     sustainableRecs.push({
       title: `Switch Commute to ${alt.label}`,
       timeframe: "Next business day",
-      action: `Transition your regular ${profile.commuteDistanceKm} km trip from ${profile.currentCommuteMode.replace("_", " ")} to ${alt.label}.`,
+      action: `Transition your regular ${profile.commuteDistanceKm} km trip from ${commuteLabel} to ${alt.label}.`,
       whyMechanism:
         alt.mode === "metro_transit"
           ? "Metro trains operate in filtered, climate-controlled corridors with 0.50x microenvironment exposure and 83% lower emissions per passenger-km."
@@ -188,20 +196,31 @@ export function buildDeterministicPlan(
   }
 
   // Summary
-  const summary = `Air quality in ${city} is currently ${snapshot.category} (NAQI ${snapshot.naqi}, dominant pollutant: ${snapshot.dominantPollutant.toUpperCase()}). For a ${profile.persona.replace(/_/g, " ")}${profile.hasRespiratorySensitivity ? " with respiratory sensitivity" : ""}, today's focus is ${isHighPollution ? "rigorous exposure avoidance and indoor sealing" : "temporal optimization of outdoor activities and commute protection"}.`;
+  const summary = sanitizeEnumLeaks(
+    `Air quality in ${city} is currently ${snapshot.category} (NAQI ${snapshot.naqi}, dominant pollutant: ${snapshot.dominantPollutant.toUpperCase()}). For a ${personaLabel}${profile.hasRespiratorySensitivity ? " with respiratory sensitivity" : ""}, today's focus is ${isHighPollution ? "rigorous exposure avoidance and indoor sealing" : "temporal optimization of outdoor activities and commute protection"}.`
+  );
 
   const disclaimer =
     "Disclaimer: VayuPlan provides deterministic environmental risk-mitigation insights based on CPCB NAQI guidelines and peer-reviewed exposure modeling. It is not personal medical advice. Consult a healthcare provider if experiencing respiratory distress.";
+
+  const sanitizeRecs = (recs: ActionRecommendation[]) =>
+    recs.map((r) => ({
+      ...r,
+      title: sanitizeEnumLeaks(r.title),
+      action: sanitizeEnumLeaks(r.action),
+      whyMechanism: sanitizeEnumLeaks(r.whyMechanism),
+      directImpact: sanitizeEnumLeaks(r.directImpact),
+    }));
 
   return {
     mode: "deterministic_fallback",
     ...(fallbackReason ? { fallbackReason } : {}),
     summary,
-    morningRoutine: morningRecs,
-    afternoonRoutine: afternoonRecs,
-    eveningRoutine: eveningRecs,
-    indoorHacks: indoorRecs,
-    sustainableAlternatives: sustainableRecs,
+    morningRoutine: sanitizeRecs(morningRecs),
+    afternoonRoutine: sanitizeRecs(afternoonRecs),
+    eveningRoutine: sanitizeRecs(eveningRecs),
+    indoorHacks: sanitizeRecs(indoorRecs),
+    sustainableAlternatives: sanitizeRecs(sustainableRecs),
     disclaimer,
   };
 }

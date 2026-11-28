@@ -49,6 +49,8 @@ const mockSnapshot: AirQualitySnapshot = {
   stationName: "ITO CPCB Station, New Delhi",
   fetchedAt: "2026-11-25T08:00:00.000Z",
   isFallback: false,
+  stationObservedAt: "2026-11-25T08:00:00.000Z",
+  isDataDelayed: false,
 };
 
 const mockPlan: AssistantPlanResponse = {
@@ -215,6 +217,7 @@ const mockAnalytics: ComputedAnalytics = {
     ventilationDirective: "SEAL_WINDOWS",
     ventilationAdvisory: "Keep balconies sealed and maintain filtration.",
     interventions: [],
+    estimatedRangeUgM3: { low: 38, high: 64 },
   },
 };
 

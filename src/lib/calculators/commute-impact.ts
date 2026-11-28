@@ -12,7 +12,18 @@ import { CommuteMode, HouseholdProfile, MaskType } from "@/types/air-quality";
 
 // ─── Indian Urban Microenvironment & Emission Constants ────────────
 
-/** Microenvironment PM2.5 factor relative to ambient background */
+/**
+ * Microenvironment PM2.5 factor relative to ambient background.
+ *
+ * Grounding notes:
+ * - In-cabin AC recirculation (petrol_car, carpool = 0.65): Closed vehicle cabin with recirculated
+ *   HVAC cabin air filtration attenuates ambient particulate load by ~35% compared to roadside air.
+ * - Roadside tailpipe plume exposure (two_wheeler = 1.35): Motorcyclists and scooter riders travel directly
+ *   in vehicular exhaust plumes at street level, experiencing 35% higher PM2.5 concentrations than ambient monitoring stations.
+ * - Roadside pedestrian / active transit (bicycle_walk = 1.15): Sidewalk exposure near traffic corridors.
+ * - Underground / elevated rail (metro_transit = 0.50): Filtered, climate-controlled train cars.
+ * - Work from home (work_from_home = 0): Zero transit exposure.
+ */
 export const MICROENVIRONMENT_FACTORS: Record<CommuteMode, number> = {
   two_wheeler: 1.35,   // Directly exposed in tailpipe exhaust plumes
   bicycle_walk: 1.15,  // Roadside footpath exposure
@@ -50,14 +61,21 @@ export const MASK_PENETRATION_FACTORS: Record<MaskType, number> = {
   n95: 0.10,      // ~90% real-world fit filtration -> 10% penetration
 };
 
-/** Emissions per passenger-km */
+/**
+ * Emissions per passenger-km.
+ * Calibrated against BS-VI Indian automotive fleet standards and urban transit lifecycle assessments.
+ * - petrol_car: 140 g CO2/km, 0.045 g PM2.5/km (BS-VI Indian passenger car average)
+ * - two_wheeler: 55 g CO2/km, 0.03 g PM2.5/km
+ * - carpool: 47 g CO2/km, 0.015 g PM2.5/km (Assuming 3 occupants in a BS-VI car)
+ * - metro_transit: 28 g CO2/km, 0.005 g PM2.5/km (Grid-powered electric metro rail)
+ */
 export const EMISSIONS_PER_KM: Record<
   CommuteMode,
   { co2Grams: number; pm25Grams: number }
 > = {
-  petrol_car: { co2Grams: 170, pm25Grams: 0.045 },
+  petrol_car: { co2Grams: 140, pm25Grams: 0.045 },
   two_wheeler: { co2Grams: 55, pm25Grams: 0.03 },
-  carpool: { co2Grams: 57, pm25Grams: 0.015 }, // Assuming 3 occupants
+  carpool: { co2Grams: 47, pm25Grams: 0.015 },
   metro_transit: { co2Grams: 28, pm25Grams: 0.005 },
   bicycle_walk: { co2Grams: 0, pm25Grams: 0 },
   work_from_home: { co2Grams: 0, pm25Grams: 0 },

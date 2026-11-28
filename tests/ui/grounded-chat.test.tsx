@@ -15,6 +15,8 @@ const mockSnapshot: AirQualitySnapshot = {
   stationName: "Victoria Memorial, Kolkata",
   fetchedAt: "2026-11-20T10:00:00Z",
   isFallback: false,
+  stationObservedAt: "2026-11-20T10:00:00Z",
+  isDataDelayed: false,
 };
 
 const mockProfile: HouseholdProfile = {

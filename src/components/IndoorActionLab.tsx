@@ -81,8 +81,8 @@ export function IndoorActionLab({
         ? Math.round(subIndex)
         : indoorAir.estimatedIndoorNaqi;
     const simulatedCategory = getNaqiCategory(simulatedNaqi);
-    const deltaPm25 = Number(
-      (simulatedPm25 - indoorAir.estimatedIndoorPm25).toFixed(1)
+    const deltaPm25 = Math.round(
+      simulatedPm25 - indoorAir.estimatedIndoorPm25
     );
     const reductionPercent =
       indoorAir.estimatedIndoorPm25 > 0
@@ -235,8 +235,13 @@ export function IndoorActionLab({
               <span>
                 Indoor PM2.5:{" "}
                 <strong className="font-mono tabular-nums text-ink">
-                  {indoorAir.estimatedIndoorPm25} µg/m³
+                  {Math.round(indoorAir.estimatedIndoorPm25)} µg/m³
                 </strong>
+                {indoorAir.estimatedRangeUgM3 && (
+                  <span className="font-mono text-ink-muted ml-1.5 text-xs">
+                    ({indoorAir.estimatedRangeUgM3.low}–{indoorAir.estimatedRangeUgM3.high} µg/m³)
+                  </span>
+                )}
               </span>
               <span>
                 Envelope:{" "}
@@ -246,11 +251,18 @@ export function IndoorActionLab({
               </span>
             </div>
 
-            <div className="text-xs text-ink-muted flex items-center gap-1.5 bg-subtle px-2.5 py-2 rounded-md">
-              <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                Mathematical estimate based on infiltration factors, not a physical sensor.
-              </span>
+            <div className="text-xs text-ink-muted flex items-center justify-between gap-1.5 bg-subtle px-2.5 py-2 rounded-md">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">
+                  Modeled Estimate (±25%) based on building envelope infiltration physics.
+                </span>
+              </div>
+              {indoorAir.estimatedRangeUgM3 && (
+                <span className="shrink-0 font-mono text-xs font-medium text-ink bg-surface border border-subtle px-1.5 py-0.5 rounded">
+                  ±25%
+                </span>
+              )}
             </div>
           </div>
         </div>

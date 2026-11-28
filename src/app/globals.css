@@ -162,6 +162,13 @@
     color: var(--ink-primary);
   }
 
+  .bg-obsidian ::selection,
+  .bg-obsidian-elevated ::selection,
+  [data-surface="dark"] ::selection {
+    background-color: var(--accent-on-dark);
+    color: var(--bg-obsidian);
+  }
+
   /* Accessible high-contrast focus ring */
   :focus-visible {
     outline: 2px solid var(--accent-primary);

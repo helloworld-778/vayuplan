@@ -38,10 +38,11 @@ export function TelemetryHero({
   isLoading,
   onRefresh,
 }: TelemetryHeroProps) {
-  const formattedIst = useMemo(
-    () => (snapshot ? formatIstTime(snapshot.fetchedAt) : ""),
-    [snapshot]
-  );
+  const formattedIst = useMemo(() => {
+    if (!snapshot) return "";
+    const timeStr = snapshot.stationObservedAt || snapshot.fetchedAt;
+    return formatIstTime(timeStr);
+  }, [snapshot]);
 
   if (!snapshot) {
     return (
@@ -103,9 +104,23 @@ export function TelemetryHero({
             />
 
             <div className="space-y-2">
-              <span className="text-xs font-semibold text-ink-on-dark-muted block">
-                CPCB NAQI Index
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-ink-on-dark-muted block">
+                  {snapshot.averagingBasis === "1h_instantaneous"
+                    ? "Instantaneous CPCB Index"
+                    : "CPCB-Scale Rolling Index (24h)"}
+                </span>
+                {snapshot.instantaneousNaqi !== undefined &&
+                  snapshot.instantaneousNaqi !== null &&
+                  snapshot.averagingBasis === "24h_rolling_cpcb" && (
+                    <span
+                      title="Current 1-hour particulate/gas spike index on CPCB scale"
+                      className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-obsidian-elevated border border-dark text-ink-on-dark"
+                    >
+                      1h Live Spike: {snapshot.instantaneousNaqi}
+                    </span>
+                  )}
+              </div>
               <div
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs font-semibold ${theme.darkBadgeBg}`}
               >
@@ -143,9 +158,20 @@ export function TelemetryHero({
                 }`}
               >
                 <div className="flex items-center justify-between gap-1.5 min-w-0">
-                  <span className="text-xs font-semibold text-ink-on-dark truncate">
-                    {p.label}
-                  </span>
+                  <div className="flex items-center gap-1.5 truncate">
+                    <span className="text-xs font-semibold text-ink-on-dark truncate">
+                      {p.label}
+                    </span>
+                    {snapshot.pollutantSources?.[p.key] === "ground_station" ? (
+                      <span className="shrink-0 text-xs font-mono uppercase px-1 py-0.2 rounded bg-obsidian border border-dark text-accent-on-dark font-medium">
+                        Station
+                      </span>
+                    ) : (
+                      <span className="shrink-0 text-xs font-mono uppercase px-1 py-0.2 rounded bg-obsidian border border-dark text-ink-on-dark-muted font-medium">
+                        Model
+                      </span>
+                    )}
+                  </div>
                   {isDominant && (
                     <span className="shrink-0 inline-flex items-center text-xs px-1.5 py-0.5 rounded bg-accent-on-dark text-obsidian font-semibold">
                       Lead
@@ -193,7 +219,14 @@ export function TelemetryHero({
       {/* Station & Timestamp Provenance Footer */}
       <footer className="relative px-5 py-3 bg-obsidian-elevated border-t border-dark flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-ink-on-dark-muted">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          {snapshot.isFallback ? (
+          {snapshot.isDataDelayed ? (
+            <span
+              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-xs font-semibold ${NAQI_THEMES.Moderate.darkBadgeBg}`}
+            >
+              <Database className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Data Delayed (&gt;2h)</span>
+            </span>
+          ) : snapshot.isFallback ? (
             <span
               className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-xs font-semibold ${NAQI_THEMES.Moderate.darkBadgeBg}`}
             >
@@ -211,6 +244,11 @@ export function TelemetryHero({
 
           <span className="font-medium text-ink-on-dark">
             {snapshot.stationName}
+            {snapshot.stationDistanceKm !== undefined && (
+              <span className="font-mono text-ink-on-dark-muted ml-1 text-xs">
+                (~{snapshot.stationDistanceKm} km away)
+              </span>
+            )}
           </span>
 
           <span className="font-mono tabular-nums text-ink-on-dark-muted">

@@ -287,8 +287,18 @@ function AssistantWorkspaceContent() {
           if (parsed.lat && parsed.lon && parsed.name) {
             initialLoc = parsed;
             setLocation(parsed);
-            setActivePresetId(null);
+            const matched = Object.values(EVALUATOR_PRESETS).find(
+              (p) =>
+                p.location.name.toLowerCase() === parsed.name.toLowerCase() ||
+                (Math.abs(p.location.lat - parsed.lat) < 0.05 &&
+                  Math.abs(p.location.lon - parsed.lon) < 0.05)
+            );
+            setActivePresetId(matched ? matched.id : null);
+          } else {
+            setActivePresetId("delhi-commuter");
           }
+        } else {
+          setActivePresetId("delhi-commuter");
         }
 
         if (savedProf) {
@@ -300,7 +310,7 @@ function AssistantWorkspaceContent() {
         }
       }
     } catch {
-      // Fallback cleanly to defaultPreset
+      setActivePresetId("delhi-commuter");
     }
 
     loadTelemetry(initialLoc).then((snap) => {
@@ -318,7 +328,13 @@ function AssistantWorkspaceContent() {
 
   const handleSelectLocation = async (newLoc: ResolvedLocation) => {
     setLocation(newLoc);
-    setActivePresetId(null);
+    const matched = Object.values(EVALUATOR_PRESETS).find(
+      (p) =>
+        p.location.name.toLowerCase() === newLoc.name.toLowerCase() ||
+        (Math.abs(p.location.lat - newLoc.lat) < 0.05 &&
+          Math.abs(p.location.lon - newLoc.lon) < 0.05)
+    );
+    setActivePresetId(matched ? matched.id : null);
     setChatMessages([]);
     setPlan(null);
     setAnalytics(null);

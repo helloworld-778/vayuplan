@@ -16,6 +16,8 @@ const createMockSnapshot = (naqi: number): AirQualitySnapshot => ({
   stationName: "BTM Layout, Bengaluru",
   fetchedAt: "2026-11-20T10:00:00Z",
   isFallback: false,
+  stationObservedAt: "2026-11-20T10:00:00Z",
+  isDataDelayed: false,
 });
 
 const mockProfile: HouseholdProfile = {

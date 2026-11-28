@@ -15,6 +15,7 @@ import {
 import { ResolvedLocation, NaqiCategory } from "@/types/air-quality";
 import { EVALUATOR_PRESETS, EvaluatorPreset } from "@/lib/presets";
 import { TelemetryBeacon } from "@/components/TelemetryBeacon";
+import { LocationChooserModal } from "@/components/LocationChooserModal";
 
 interface TopBarProps {
   currentLocation?: ResolvedLocation;
@@ -27,6 +28,7 @@ interface TopBarProps {
 }
 
 export function TopBar({
+  currentLocation,
   onSelectLocation,
   activePresetId = null,
   onSelectPreset,
@@ -41,9 +43,22 @@ export function TopBar({
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
+  const [isChooserOpen, setIsChooserOpen] = useState(false);
 
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const presets = Object.values(EVALUATOR_PRESETS);
+
+  // Global Ctrl+K / Cmd+K shortcut
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsChooserOpen(true);
+      }
+    };
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, []);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -305,51 +320,98 @@ export function TopBar({
           </motion.button>
         </div>
 
-        {/* Right: Compact 4-Preset Quick-Switcher Pills */}
-        {onSelectPreset && (
-          <nav
-            aria-label="Quick city and persona presets"
-            className="w-full xl:w-auto flex flex-wrap sm:flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 xl:pb-0 scrollbar-none"
-          >
-            {presets.map((preset) => {
-              const isActive = activePresetId === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => onSelectPreset(preset)}
-                  title={preset.description}
-                  aria-label={`${preset.title}: ${preset.description}`}
-                  aria-pressed={isActive}
-                  className={`relative inline-flex items-center gap-2 px-3.5 min-h-[44px] rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                    isActive
-                      ? "bg-obsidian text-ink-on-dark border-obsidian"
-                      : "bg-subtle text-ink-secondary border-control hover:border-accent hover:text-ink"
-                  }`}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="topbar-preset-pill"
-                      transition={{ type: "spring", stiffness: 440, damping: 34 }}
-                      className="absolute inset-x-3 bottom-1 h-0.5 rounded-full bg-accent-on-dark"
-                      aria-hidden="true"
+        {/* Right: Quick-Switcher & Location Chooser Button */}
+        <div className="w-full xl:w-auto flex flex-wrap sm:flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 xl:pb-0 scrollbar-none">
+          {/* Active Custom-City Badge (shown when user selects non-preset city) */}
+          {!activePresetId && currentLocation && (
+            <div
+              className="relative inline-flex items-center gap-2 px-3.5 min-h-[44px] rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 bg-obsidian text-ink-on-dark border-obsidian"
+              title={`Active custom city: ${currentLocation.name}`}
+            >
+              <TelemetryBeacon
+                isActive={true}
+                isLoading={isLoading || !isPresetReady}
+                isReady={isPresetReady}
+                category={isPresetReady ? activePresetCategory : null}
+                onDarkSurface={true}
+                className="relative z-10"
+              />
+              <span className="relative z-10">{currentLocation.name}</span>
+              <span className="relative z-10 text-xs uppercase font-mono px-1 rounded bg-obsidian-elevated border border-dark text-accent-on-dark">
+                Custom
+              </span>
+            </div>
+          )}
+
+          {/* 4 Standard Presets */}
+          {onSelectPreset && (
+            <nav
+              aria-label="Quick city and persona presets"
+              className="inline-flex items-center gap-1.5"
+            >
+              {presets.map((preset) => {
+                const isActive = activePresetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => onSelectPreset(preset)}
+                    title={preset.description}
+                    aria-label={`${preset.title}: ${preset.description}`}
+                    aria-pressed={isActive}
+                    className={`relative inline-flex items-center gap-2 px-3.5 min-h-[44px] rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                      isActive
+                        ? "bg-obsidian text-ink-on-dark border-obsidian"
+                        : "bg-subtle text-ink-secondary border-control hover:border-accent hover:text-ink"
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="topbar-preset-pill"
+                        transition={{ type: "spring", stiffness: 440, damping: 34 }}
+                        className="absolute inset-x-3 bottom-1 h-0.5 rounded-full bg-accent-on-dark"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <TelemetryBeacon
+                      isActive={isActive}
+                      isLoading={isActive && (isLoading || !isPresetReady)}
+                      isReady={isActive && isPresetReady}
+                      category={isActive && isPresetReady ? activePresetCategory : null}
+                      onDarkSurface={true}
+                      className="relative z-10"
                     />
-                  )}
-                  <TelemetryBeacon
-                    isActive={isActive}
-                    isLoading={isActive && (isLoading || !isPresetReady)}
-                    isReady={isActive && isPresetReady}
-                    category={isActive && isPresetReady ? activePresetCategory : null}
-                    onDarkSurface={true}
-                    className="relative z-10"
-                  />
-                  <span className="relative z-10">{preset.location.name}</span>
-                </button>
-              );
-            })}
-          </nav>
-        )}
+                    <span className="relative z-10">{preset.location.name}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+
+          {/* Choose City Modal Trigger */}
+          <motion.button
+            whileTap={{ scale: 0.98 }}
+            type="button"
+            onClick={() => setIsChooserOpen(true)}
+            aria-label="Open location selector dialog (Ctrl+K)"
+            title="Choose city (Ctrl+K)"
+            className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-control bg-surface hover:border-accent text-ink hover:text-accent text-xs font-semibold transition-colors shrink-0"
+          >
+            <MapPin className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+            <span>Cities</span>
+            <kbd className="hidden sm:inline-block font-mono bg-subtle border border-control px-1 py-0.2 rounded text-xs text-ink-muted">
+              ⌘K
+            </kbd>
+          </motion.button>
+        </div>
       </div>
+
+      <LocationChooserModal
+        isOpen={isChooserOpen}
+        onClose={() => setIsChooserOpen(false)}
+        onSelectLocation={onSelectLocation}
+        currentLocation={currentLocation}
+      />
 
       {geoError && (
         <div

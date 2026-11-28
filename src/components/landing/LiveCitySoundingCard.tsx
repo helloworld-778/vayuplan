@@ -439,7 +439,11 @@ export function LiveCitySoundingCard({
             <div className="pt-3 border-t border-dark flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5 text-xs text-ink-on-dark-muted">
                 <div className="inline-flex items-center gap-1.5 font-medium text-ink-on-dark">
-                  {snapshot.isFallback ? (
+                  {snapshot.isDataDelayed ? (
+                    <span className="inline-flex items-center gap-1 text-xs uppercase font-mono px-1.5 py-0.5 rounded bg-amber-950/60 border border-amber-600/40 text-amber-300">
+                      Delayed (&gt;2h)
+                    </span>
+                  ) : snapshot.isFallback ? (
                     <Database className="w-3.5 h-3.5 text-accent-on-dark" aria-hidden="true" />
                   ) : (
                     <Radio className="w-3.5 h-3.5 text-accent-on-dark" aria-hidden="true" />
@@ -449,7 +453,7 @@ export function LiveCitySoundingCard({
                   </span>
                 </div>
                 <div className="font-mono tabular-nums">
-                  {formatIstTime(snapshot.fetchedAt)} IST
+                  {formatIstTime(snapshot.stationObservedAt || snapshot.fetchedAt)} IST
                 </div>
               </div>
 

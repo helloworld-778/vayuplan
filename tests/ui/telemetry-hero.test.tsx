@@ -28,6 +28,8 @@ const mockSnapshot: AirQualitySnapshot = {
   stationName: "Mandir Marg, Delhi - CPCB",
   fetchedAt: "2026-11-20T10:30:00.000Z",
   isFallback: false,
+  stationObservedAt: "2026-11-20T10:30:00.000Z",
+  isDataDelayed: false,
 };
 
 describe("TelemetryHero Component", () => {
@@ -111,5 +113,19 @@ describe("TelemetryHero Component", () => {
     const atmosphere = container.querySelector('[data-atmosphere-variant="obsidian"]');
     expect(atmosphere).toBeInTheDocument();
     expect(atmosphere).toHaveAttribute("data-atmosphere-tier", "haze");
+  });
+
+  it("renders Data Delayed (>2h) badge and 1h spike when present", () => {
+    const delayedSnapshot: AirQualitySnapshot = {
+      ...mockSnapshot,
+      isDataDelayed: true,
+      instantaneousNaqi: 360,
+      averagingBasis: "24h_rolling_cpcb",
+    };
+
+    render(<TelemetryHero snapshot={delayedSnapshot} isLoading={false} onRefresh={vi.fn()} />);
+
+    expect(screen.getByText(/Data Delayed \(>2h\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/1h Live Spike: 360/i)).toBeInTheDocument();
   });
 });

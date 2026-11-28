@@ -82,6 +82,10 @@ describe("Grounded AI Assistant & API Routes", () => {
     stationName: "ITO Delhi",
     fetchedAt: "2026-11-20T08:00:00Z",
     isFallback: false,
+    stationObservedAt: "2026-11-20T08:00:00Z",
+    isDataDelayed: false,
+    averagingBasis: "24h_rolling_cpcb",
+    instantaneousNaqi: 280,
   };
 
   const sampleProfile: HouseholdProfile = {

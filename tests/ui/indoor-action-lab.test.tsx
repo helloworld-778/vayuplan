@@ -18,6 +18,8 @@ const mockSnapshot: AirQualitySnapshot = {
   stationName: "Bandra, Mumbai",
   fetchedAt: "2026-11-20T10:00:00Z",
   isFallback: false,
+  stationObservedAt: "2026-11-20T10:00:00Z",
+  isDataDelayed: false,
 };
 
 const mockProfile: HouseholdProfile = {
@@ -76,6 +78,10 @@ const createMockAnalytics = (directive: "SEAL_WINDOWS" | "OPEN_WINDOWS"): Comput
     estimatedIndoorPm25: directive === "SEAL_WINDOWS" ? 57 : 28,
     estimatedIndoorNaqi: directive === "SEAL_WINDOWS" ? 114 : 45,
     estimatedIndoorCategory: directive === "SEAL_WINDOWS" ? "Moderate" : "Good",
+    estimatedRangeUgM3: {
+      low: Math.round((directive === "SEAL_WINDOWS" ? 57 : 28) * 0.75),
+      high: Math.round((directive === "SEAL_WINDOWS" ? 57 : 28) * 1.25),
+    },
     ventilationDirective: directive,
     ventilationAdvisory:
       directive === "SEAL_WINDOWS"

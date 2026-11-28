@@ -88,6 +88,12 @@ describe("Live Air Quality Telemetry Engine", () => {
     // NAQI follows CPCB formula
     expect(snapshot.naqi).toBeGreaterThan(0);
     expect(snapshot.hourlyForecast).toHaveLength(2);
+    expect(snapshot.averagingBasis).toBe("24h_rolling_cpcb");
+    expect(snapshot.instantaneousNaqi).toBeGreaterThan(0);
+    expect(snapshot.stationObservedAt).toBeDefined();
+    expect(snapshot.isDataDelayed).toBe(false);
+    expect(snapshot.pollutantSources?.pm25).toBe("ground_station");
+    expect(snapshot.pollutantSources?.no2).toBe("cams_model");
   });
 
   // ─── WAQI Failure -> Open-Meteo Fallback Path ──────────────────────

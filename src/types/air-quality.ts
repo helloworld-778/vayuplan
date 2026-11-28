@@ -50,7 +50,21 @@ export const PollutantReadingsSchema = z.object({
   so2: z.number().nullable(),
 });
 
-// ─── NAQI Category ──────────────────────────────────────────────────
+// ─── NAQI Category & Averaging Basis ────────────────────────────────
+
+export type AveragingBasis = "24h_rolling_cpcb" | "1h_instantaneous";
+
+export const AveragingBasisSchema = z.enum([
+  "24h_rolling_cpcb",
+  "1h_instantaneous",
+]);
+
+export type PollutantSourceType = "ground_station" | "cams_model";
+
+export const PollutantSourceTypeSchema = z.enum([
+  "ground_station",
+  "cams_model",
+]);
 
 export type NaqiCategory =
   | "Good"
@@ -100,6 +114,13 @@ export interface AirQualitySnapshot {
   stationName: string;
   fetchedAt: string;
   isFallback: boolean;
+  instantaneousNaqi?: number | null;
+  averagingBasis?: AveragingBasis;
+  stationObservedAt: string | null;
+  isDataDelayed: boolean;
+  stationCoords?: { lat: number; lon: number };
+  stationDistanceKm?: number;
+  pollutantSources?: Partial<Record<keyof PollutantReadings, PollutantSourceType>>;
 }
 
 export const AirQualitySnapshotSchema = z.object({
@@ -113,6 +134,20 @@ export const AirQualitySnapshotSchema = z.object({
   stationName: z.string().min(1),
   fetchedAt: z.string().min(1),
   isFallback: z.boolean(),
+  instantaneousNaqi: z.number().nullable().optional(),
+  averagingBasis: AveragingBasisSchema.optional(),
+  stationObservedAt: z.string().nullable(),
+  isDataDelayed: z.boolean(),
+  stationCoords: z
+    .object({
+      lat: z.number(),
+      lon: z.number(),
+    })
+    .optional(),
+  stationDistanceKm: z.number().nonnegative().optional(),
+  pollutantSources: z
+    .record(z.enum(["pm25", "pm10", "no2", "o3", "co", "so2"]), PollutantSourceTypeSchema)
+    .optional(),
 });
 
 // ─── Persona & Household ────────────────────────────────────────────

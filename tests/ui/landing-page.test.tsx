@@ -97,6 +97,8 @@ function buildSnapshotForCity(cityName: string): AirQualitySnapshot {
     stationName: cfg.stationName,
     fetchedAt: '2026-11-25T08:00:00.000Z',
     isFallback: false,
+    stationObservedAt: '2026-11-25T08:00:00.000Z',
+    isDataDelayed: false,
   };
 }
 
