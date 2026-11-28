@@ -253,9 +253,9 @@ export function IndoorActionLab({
             </div>
 
             <div className="text-xs text-ink-muted flex items-center justify-between gap-1.5 bg-subtle px-2.5 py-2 rounded-md">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">
+              <div className="flex items-start gap-1.5 min-w-0">
+                <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                <span className="leading-snug text-pretty">
                   Modeled Estimate (±25%) based on building envelope infiltration physics.
                 </span>
               </div>

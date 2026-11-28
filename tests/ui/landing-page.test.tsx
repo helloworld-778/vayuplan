@@ -199,5 +199,14 @@ describe('Landing Page (/)', () => {
       // Scenario launcher cards describe household setup, never hardcoded static AQI scores
       expect(cardLink.textContent).not.toMatch(/\bSevere\b|\bVery Poor\b|\bModerate PM2\.5\b|\bNAQI \d+/i);
     }
+
+    // Custom VayuPlan logo renders in both header (36x36) and footer (28x28) without CLS
+    const logos = document.querySelectorAll('img[src="/vayuplan-logo.png"]');
+    expect(logos.length).toBe(2);
+    expect(logos[0]).toHaveAttribute('width', '36');
+    expect(logos[0]).toHaveAttribute('height', '36');
+    expect(logos[0]).toHaveAttribute('alt', '');
+    expect(logos[1]).toHaveAttribute('width', '28');
+    expect(logos[1]).toHaveAttribute('height', '28');
   });
 });

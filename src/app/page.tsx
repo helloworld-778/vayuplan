@@ -1,5 +1,5 @@
-import { Wind } from "lucide-react";
 import { LandingNav } from "@/components/landing/LandingNav";
+import { BrandLogo } from "@/components/BrandLogo";
 import { HeroSection } from "@/components/landing/HeroSection";
 import { ThreePillarsSection } from "@/components/landing/ThreePillarsSection";
 import { ArchitecturePipeline } from "@/components/landing/ArchitecturePipeline";
@@ -20,9 +20,7 @@ export default function LandingPage() {
       <footer className="border-t border-subtle bg-surface">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2.5 text-sm text-ink-secondary">
-            <span className="w-7 h-7 rounded-md bg-obsidian text-ink-on-dark flex items-center justify-center shrink-0">
-              <Wind className="w-4 h-4 text-accent-on-dark" aria-hidden="true" />
-            </span>
+            <BrandLogo size="sm" decorative />
             <span className="font-display font-bold text-ink">VayuPlan</span>
             <span aria-hidden="true" className="text-ink-muted">
               ·

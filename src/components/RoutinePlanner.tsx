@@ -125,7 +125,7 @@ export function RoutinePlanner({
         <div className="bg-surface hover:bg-canvas transition-colors p-4 sm:p-5 flex items-start gap-3">
           <EnvironmentalBadgeIcon kind="afternoon" tone="success" size="md" />
           <div>
-            <h3 className="text-xs font-semibold text-ink">
+            <h3 className="text-xs font-semibold text-balance text-ink">
               Temporal Activity Shifting Potential
             </h3>
             <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
@@ -145,7 +145,7 @@ export function RoutinePlanner({
             size="md"
           />
           <div>
-            <h3 className="text-xs font-semibold text-ink">
+            <h3 className="text-xs font-semibold text-balance text-ink">
               Natural Ventilation Window
             </h3>
             <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
@@ -161,7 +161,7 @@ export function RoutinePlanner({
           <h3 className="font-display text-base font-semibold text-balance text-ink">
             Diurnal Daypart Safety Posture
           </h3>
-          <p className="text-xs text-ink-muted mt-0.5">
+          <p className="text-xs text-ink-muted mt-0.5 text-pretty">
             Wear a fitted N95 above NAQI 200 and shift intense exertion into lower-particulate windows.
           </p>
         </div>

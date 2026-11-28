@@ -8,7 +8,6 @@ import {
   MapPin,
   Navigation,
   Loader2,
-  Wind,
   AlertCircle,
   ArrowLeft,
 } from "lucide-react";
@@ -16,6 +15,7 @@ import { ResolvedLocation, NaqiCategory } from "@/types/air-quality";
 import { EVALUATOR_PRESETS, EvaluatorPreset } from "@/lib/presets";
 import { TelemetryBeacon } from "@/components/TelemetryBeacon";
 import { LocationChooserModal } from "@/components/LocationChooserModal";
+import { BrandLogo } from "@/components/BrandLogo";
 
 interface TopBarProps {
   currentLocation?: ResolvedLocation;
@@ -238,9 +238,11 @@ export function TopBar({
             aria-label="Back to VayuPlan overview"
             className="inline-flex items-center gap-2.5 group rounded-lg pr-2 min-h-[44px]"
           >
-            <span className="w-9 h-9 rounded-lg bg-obsidian group-hover:bg-accent text-ink-on-dark flex items-center justify-center transition-colors">
-              <Wind className="w-4 h-4 text-accent-on-dark" aria-hidden="true" />
-            </span>
+            <BrandLogo
+              size="md"
+              decorative
+              className="transition-transform duration-150 group-hover:scale-[1.03]"
+            />
             <span className="flex flex-col">
               <span className="font-display font-bold text-lg leading-tight tracking-tight text-ink">
                 VayuPlan

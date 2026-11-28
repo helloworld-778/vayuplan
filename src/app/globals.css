@@ -154,6 +154,7 @@
 
     /* Chart, Particulate Canvas & Browser Selection Tokens */
     --selection-bg: #CCFBF1;
+    --sparkline-best-fill: color-mix(in srgb, var(--accent-on-dark) 16%, transparent);
     --chart-best-fill: color-mix(in srgb, var(--led-good) 14%, transparent);
     --chart-peak-fill: color-mix(in srgb, var(--led-poor) 12%, transparent);
     --chart-trend-rising: var(--status-danger-ink);

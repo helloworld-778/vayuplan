@@ -168,7 +168,7 @@ function MiniSoundingSparkline({
             width={bestSpan.w}
             height={chartH}
             rx={2}
-            fill="rgba(45, 212, 191, 0.16)"
+            fill="var(--sparkline-best-fill)"
           />
         )}
 

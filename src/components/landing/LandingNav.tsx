@@ -2,7 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
-import { Wind, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export function LandingNav() {
   return (
@@ -12,9 +13,11 @@ export function LandingNav() {
           href="/"
           className="inline-flex items-center gap-2.5 min-h-[44px] group rounded-md pr-2"
         >
-          <span className="w-9 h-9 rounded-lg bg-obsidian group-hover:bg-accent text-ink-on-dark flex items-center justify-center transition-colors shrink-0">
-            <Wind className="w-5 h-5 text-accent-on-dark" aria-hidden="true" />
-          </span>
+          <BrandLogo
+            size="md"
+            decorative
+            className="transition-transform duration-150 group-hover:scale-[1.03]"
+          />
           <span className="font-display font-bold text-xl tracking-tight text-ink">
             VayuPlan
           </span>

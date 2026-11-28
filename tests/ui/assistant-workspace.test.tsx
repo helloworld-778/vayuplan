@@ -256,9 +256,14 @@ describe("/assistant AI-First Split Cockpit", () => {
   it("renders Today's Smart Brief and persistent Ask VayuPlan Copilot alongside analytical tabs", async () => {
     render(<AssistantPage />);
 
-    // Brand overview link back to /
+    // Brand overview link back to / with explicit BrandLogo image
     const homeLink = screen.getByRole("link", { name: /back to vayuplan overview/i });
     expect(homeLink).toHaveAttribute("href", "/");
+    const brandImg = homeLink.querySelector('img[src="/vayuplan-logo.png"]');
+    expect(brandImg).toBeInTheDocument();
+    expect(brandImg).toHaveAttribute("width", "36");
+    expect(brandImg).toHaveAttribute("height", "36");
+    expect(brandImg).toHaveAttribute("aria-hidden", "true");
 
     // Always-visible Smart Brief + persistent Copilot rail load cleanly
     await waitFor(() => {
