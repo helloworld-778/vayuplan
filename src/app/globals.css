@@ -46,6 +46,8 @@
   --border-color-subtle: var(--border-subtle);
   --border-color-control: var(--border-control);
   --border-color-dark: var(--border-dark);
+  --background-color-border-subtle: var(--border-subtle);
+  --background-color-border-dark: var(--border-dark);
 
   /* Telemetry Beacon LED Tokens & Elevation Levels */
   --color-led-good: var(--led-good);
@@ -104,33 +106,62 @@
     /* CPCB NAQI Light & Dark-Surface Reference Tokens */
     --naqi-good-text: #065F46;
     --naqi-good-bg: #ECFDF5;
+    --naqi-good-border: #6EE7B7;
+    --naqi-good-accent: #059669;
     --naqi-good-dark-text: #6EE7B7;
     --naqi-good-dark-bg: #0F2922;
+    --naqi-good-dark-border: #2A6E5C;
 
     --naqi-satisfactory-text: #3F6212;
     --naqi-satisfactory-bg: #ECFCCB;
+    --naqi-satisfactory-border: #BEF264;
+    --naqi-satisfactory-accent: #65A30D;
     --naqi-satisfactory-dark-text: #BEF264;
     --naqi-satisfactory-dark-bg: #1F2C12;
+    --naqi-satisfactory-dark-border: #4A6B27;
 
     --naqi-moderate-text: #92400E;
     --naqi-moderate-bg: #FFFBEB;
+    --naqi-moderate-border: #FCD34D;
+    --naqi-moderate-accent: #D97706;
     --naqi-moderate-dark-text: #FCD34D;
     --naqi-moderate-dark-bg: #2D210B;
+    --naqi-moderate-dark-border: #6E5118;
 
     --naqi-poor-text: #9A3412;
     --naqi-poor-bg: #FFF7ED;
+    --naqi-poor-border: #FDBA74;
+    --naqi-poor-accent: #EA580C;
     --naqi-poor-dark-text: #FDBA74;
     --naqi-poor-dark-bg: #311A0B;
+    --naqi-poor-dark-border: #78401A;
 
     --naqi-verypoor-text: #991B1B;
     --naqi-verypoor-bg: #FEF2F2;
+    --naqi-verypoor-border: #FCA5A5;
+    --naqi-verypoor-accent: #DC2626;
     --naqi-verypoor-dark-text: #FCA5A5;
     --naqi-verypoor-dark-bg: #331214;
+    --naqi-verypoor-dark-border: #7F292E;
 
     --naqi-severe-text: #581C87;
     --naqi-severe-bg: #FAF5FF;
+    --naqi-severe-border: #D8B4FE;
+    --naqi-severe-accent: #7C3AED;
     --naqi-severe-dark-text: #D8B4FE;
     --naqi-severe-dark-bg: #241433;
+    --naqi-severe-dark-border: #5D3382;
+
+    /* Chart, Particulate Canvas & Browser Selection Tokens */
+    --selection-bg: #CCFBF1;
+    --chart-best-fill: color-mix(in srgb, var(--led-good) 14%, transparent);
+    --chart-peak-fill: color-mix(in srgb, var(--led-poor) 12%, transparent);
+    --chart-trend-rising: var(--status-danger-ink);
+    --chart-trend-clearing: var(--status-success-ink);
+    --particle-amber-rgb: 245, 158, 11;
+    --particle-slate-rgb: 148, 163, 184;
+    --particle-teal-rgb: 45, 212, 191;
+    --particle-haze-tint-rgb: 49, 26, 11;
 
     /* State-Locked Telemetry LED Beacon Tokens */
     --led-good: #10B981;
@@ -158,7 +189,7 @@
   }
 
   ::selection {
-    background-color: #CCFBF1;
+    background-color: var(--selection-bg);
     color: var(--ink-primary);
   }
 
@@ -351,31 +382,25 @@
 }
 
 .vayu-mist-wisp-a {
-  will-change: transform, opacity;
   animation: vayu-mist-drift-a 22s ease-in-out infinite;
 }
 
 .vayu-mist-wisp-b {
-  will-change: transform, opacity;
   animation: vayu-mist-drift-b 26s ease-in-out infinite;
 }
 
 .vayu-mist-rays {
-  will-change: transform, opacity;
   animation: vayu-rays-drift 20s ease-in-out infinite;
 }
 
 .vayu-sonar-calm {
-  will-change: transform, opacity;
   animation: vayu-sonar-ring 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 .vayu-sonar-alert {
-  will-change: transform, opacity;
   animation: vayu-sonar-ring 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 .vayu-shimmer-bar {
-  will-change: transform;
   animation: vayu-shimmer-sweep 1.8s ease-in-out infinite;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
@@ -92,6 +92,7 @@ interface LocationChooserModalProps {
   onClose: () => void;
   onSelectLocation: (loc: ResolvedLocation) => void;
   currentLocation?: ResolvedLocation;
+  restoreFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
 export function LocationChooserModal({
@@ -99,6 +100,7 @@ export function LocationChooserModal({
   onClose,
   onSelectLocation,
   currentLocation,
+  restoreFocusRef,
 }: LocationChooserModalProps) {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<ResolvedLocation[]>([]);
@@ -109,14 +111,35 @@ export function LocationChooserModal({
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const previousActiveRef = useRef<HTMLElement | null>(null);
 
-  // Body scroll lock and focus management
+  const handleClose = useCallback(() => {
+    onClose();
+    const target =
+      restoreFocusRef?.current && document.contains(restoreFocusRef.current)
+        ? restoreFocusRef.current
+        : previousActiveRef.current && document.contains(previousActiveRef.current)
+        ? previousActiveRef.current
+        : null;
+    if (target) {
+      setTimeout(() => {
+        target.focus();
+      }, 0);
+    }
+  }, [onClose, restoreFocusRef]);
+
+  // Body scroll lock, focus capture, and Tab/Escape handling
   useEffect(() => {
     if (!isOpen) {
       setQuery("");
       setSuggestions([]);
       setGeoError(null);
+      setHighlightedIndex(-1);
       return;
+    }
+
+    if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+      previousActiveRef.current = document.activeElement;
     }
 
     const prevOverflow = document.body.style.overflow;
@@ -128,7 +151,7 @@ export function LocationChooserModal({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose();
+        handleClose();
         return;
       }
 
@@ -156,7 +179,7 @@ export function LocationChooserModal({
       window.removeEventListener("keydown", handleKeyDown);
       clearTimeout(timer);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, handleClose]);
 
   // Debounced search
   useEffect(() => {
@@ -214,7 +237,7 @@ export function LocationChooserModal({
             const data = await res.json();
             if (data.location) {
               onSelectLocation(data.location);
-              onClose();
+              handleClose();
             }
           } else {
             const errJson = await res.json();
@@ -253,7 +276,7 @@ export function LocationChooserModal({
       e.preventDefault();
       const selected = suggestions[highlightedIndex];
       onSelectLocation(selected);
-      onClose();
+      handleClose();
     }
   };
 
@@ -262,6 +285,12 @@ export function LocationChooserModal({
     (currentLocation.name.toLowerCase() === loc.name.toLowerCase() ||
       (Math.abs(currentLocation.lat - loc.lat) < 0.05 &&
         Math.abs(currentLocation.lon - loc.lon) < 0.05));
+
+  const showResults = query.trim().length >= 2 && suggestions.length > 0;
+  const activeOptionId =
+    showResults && highlightedIndex >= 0 && suggestions[highlightedIndex]
+      ? `modal-location-option-${highlightedIndex}`
+      : undefined;
 
   return (
     <AnimatePresence>
@@ -277,7 +306,7 @@ export function LocationChooserModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
+            onClick={handleClose}
             aria-hidden="true"
             className="fixed inset-0 bg-obsidian/70 backdrop-blur-sm"
           />
@@ -300,7 +329,7 @@ export function LocationChooserModal({
                 <div>
                   <h2
                     id="location-chooser-title"
-                    className="font-display font-bold text-lg text-ink"
+                    className="font-display font-bold text-lg text-balance text-ink"
                   >
                     Select City or District
                   </h2>
@@ -312,9 +341,9 @@ export function LocationChooserModal({
 
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 aria-label="Close location chooser"
-                className="w-9 h-9 rounded-lg border border-control flex items-center justify-center text-ink-secondary hover:text-ink hover:border-obsidian transition-colors"
+                className="min-w-[44px] min-h-[44px] rounded-lg border border-control flex items-center justify-center text-ink-secondary hover:text-ink hover:border-obsidian transition-colors"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -331,6 +360,11 @@ export function LocationChooserModal({
                   <input
                     ref={inputRef}
                     type="text"
+                    role="combobox"
+                    aria-expanded={showResults}
+                    aria-autocomplete="list"
+                    aria-controls={showResults ? "modal-location-results" : undefined}
+                    aria-activedescendant={activeOptionId}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     onKeyDown={handleInputKeyDown}
@@ -379,7 +413,7 @@ export function LocationChooserModal({
             </div>
 
             {/* Body: Search Results or 10 Curated Cities */}
-            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+            <div className="flex-1 overflow-y-auto p-5 space-y-5 vayu-scroll">
               {query.trim().length >= 2 ? (
                 <div>
                   <div className="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-2.5">
@@ -387,21 +421,23 @@ export function LocationChooserModal({
                   </div>
                   {suggestions.length > 0 ? (
                     <ul
+                      id="modal-location-results"
                       role="listbox"
                       aria-label="Search result locations"
                       className="space-y-1.5"
                     >
                       {suggestions.map((loc, idx) => {
-                        const active = isCurrent(loc);
+                        const active = Boolean(isCurrent(loc));
                         const isHighlighted = idx === highlightedIndex;
                         return (
                           <li
                             key={`${loc.lat}-${loc.lon}-${idx}`}
+                            id={`modal-location-option-${idx}`}
                             role="option"
-                            aria-selected={active}
+                            aria-selected={isHighlighted}
                             onClick={() => {
                               onSelectLocation(loc);
-                              onClose();
+                              handleClose();
                             }}
                             onMouseEnter={() => setHighlightedIndex(idx)}
                             className={`p-3 min-h-[44px] rounded-lg border cursor-pointer flex items-center justify-between gap-3 transition-colors ${
@@ -409,7 +445,7 @@ export function LocationChooserModal({
                                 ? "bg-accent-wash border-accent text-ink"
                                 : isHighlighted
                                 ? "bg-subtle border-control text-ink"
-                                : "bg-surface border-subtle text-ink-secondary hover:border-control hover:text-ink"
+                                : "bg-surface border-control text-ink-secondary hover:border-accent hover:text-ink"
                             }`}
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
@@ -440,7 +476,11 @@ export function LocationChooserModal({
                       })}
                     </ul>
                   ) : !isSearching ? (
-                    <div className="text-xs text-ink-muted py-6 text-center">
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="text-xs text-ink-muted py-6 text-center"
+                    >
                       No Indian cities matched &ldquo;{query.trim()}&rdquo;. Try another name.
                     </div>
                   ) : null}
@@ -452,19 +492,19 @@ export function LocationChooserModal({
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-2 gap-2">
                     {CURATED_CITIES.map((city) => {
-                      const active = isCurrent(city);
+                      const active = Boolean(isCurrent(city));
                       return (
                         <button
                           key={city.name}
                           type="button"
                           onClick={() => {
                             onSelectLocation(city);
-                            onClose();
+                            handleClose();
                           }}
                           className={`p-3 min-h-[44px] rounded-lg border text-left flex items-center justify-between gap-2 transition-colors ${
                             active
                               ? "bg-accent-wash border-accent text-ink"
-                              : "bg-surface border-subtle hover:border-control text-ink-secondary hover:text-ink"
+                              : "bg-surface border-control hover:border-accent text-ink-secondary hover:text-ink"
                           }`}
                         >
                           <div className="min-w-0">

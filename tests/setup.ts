@@ -47,6 +47,7 @@ if (typeof window !== "undefined") {
   if (typeof HTMLCanvasElement !== "undefined") {
     HTMLCanvasElement.prototype.getContext = vi.fn().mockImplementation(() => ({
       scale: vi.fn(),
+      setTransform: vi.fn(),
       clearRect: vi.fn(),
       fillRect: vi.fn(),
       beginPath: vi.fn(),

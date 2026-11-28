@@ -183,7 +183,7 @@ export function TodaysSmartBrief({
       <div className="p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="font-display text-lg font-semibold tracking-tight text-ink">
+            <h2 className="font-display text-lg font-semibold tracking-tight text-balance text-ink">
               Today&apos;s Smart Brief
             </h2>
 
@@ -231,7 +231,7 @@ export function TodaysSmartBrief({
           </p>
         )}
 
-        <p className="text-sm leading-relaxed text-ink-secondary max-w-3xl">
+        <p className="text-sm leading-relaxed text-pretty text-ink-secondary max-w-[52ch]">
           {conciseSummary(plan.summary)}
         </p>
 

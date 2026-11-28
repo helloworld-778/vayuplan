@@ -277,6 +277,6 @@ describe("HourlyExposureChart Component", () => {
 
     const tangentLine = screen.getByTestId("chart-tangent-slope-segment");
     expect(tangentLine).toBeInTheDocument();
-    expect(tangentLine).toHaveAttribute("stroke", "#DC2626"); // rising > 3
+    expect(tangentLine).toHaveAttribute("stroke", "var(--chart-trend-rising)");
   });
 });

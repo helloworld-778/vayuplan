@@ -74,7 +74,7 @@ function EffortBadge({ level }: { level: EffortLevel }) {
 
 function ActionRow({ item }: { item: ActionRecommendation }) {
   return (
-    <article className="rounded-lg border border-subtle bg-canvas p-4 sm:p-5 flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:shadow-level-2 transition-all duration-150">
+    <article className="rounded-xl border border-subtle bg-surface p-4 sm:p-5 elevation-1 flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:shadow-level-2 transition-all duration-150">
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
@@ -86,7 +86,7 @@ function ActionRow({ item }: { item: ActionRecommendation }) {
           <EffortBadge level={item.effortLevel} />
         </div>
 
-        <h4 className="text-sm font-semibold text-ink">{item.title}</h4>
+        <h4 className="text-sm font-semibold text-ink text-balance">{item.title}</h4>
         <p className="text-xs text-ink-secondary leading-relaxed">
           {item.action}
         </p>
@@ -158,7 +158,7 @@ export function RoutinePlanner({
       {/* Ultra-Scannable 4-Block Diurnal Daypart Posture */}
       <div className="bg-surface border border-subtle rounded-xl elevation-1 overflow-hidden">
         <div className="px-5 py-4 border-b border-subtle">
-          <h3 className="font-display text-base font-semibold text-ink">
+          <h3 className="font-display text-base font-semibold text-balance text-ink">
             Diurnal Daypart Safety Posture
           </h3>
           <p className="text-xs text-ink-muted mt-0.5">
@@ -259,16 +259,14 @@ export function RoutinePlanner({
         </div>
       </div>
 
-      {/* Chronological Daily Protocol Ledgers with Clean Spaced Grid Cards */}
-      <div className="space-y-5">
+      {/* Chronological Daily Protocol Ledgers (1-level cards under borderless section titles) */}
+      <div className="space-y-6">
         {plan.morningRoutine.length > 0 && (
-          <section className="bg-surface border border-subtle rounded-xl elevation-1 overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-subtle bg-canvas">
-              <h3 className="font-display text-base font-semibold text-ink">
-                Morning Routine Protocol
-              </h3>
-            </div>
-            <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3">
+          <section className="space-y-3">
+            <h3 className="font-display text-base font-semibold text-balance text-ink">
+              Morning Routine Protocol
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {plan.morningRoutine.map((item, idx) => (
                 <ActionRow key={`morning-${idx}`} item={item} />
               ))}
@@ -277,13 +275,11 @@ export function RoutinePlanner({
         )}
 
         {plan.afternoonRoutine.length > 0 && (
-          <section className="bg-surface border border-subtle rounded-xl elevation-1 overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-subtle bg-canvas">
-              <h3 className="font-display text-base font-semibold text-ink">
-                Afternoon Protocol
-              </h3>
-            </div>
-            <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3">
+          <section className="space-y-3">
+            <h3 className="font-display text-base font-semibold text-balance text-ink">
+              Afternoon Protocol
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {plan.afternoonRoutine.map((item, idx) => (
                 <ActionRow key={`afternoon-${idx}`} item={item} />
               ))}
@@ -292,13 +288,11 @@ export function RoutinePlanner({
         )}
 
         {plan.eveningRoutine.length > 0 && (
-          <section className="bg-surface border border-subtle rounded-xl elevation-1 overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-subtle bg-canvas">
-              <h3 className="font-display text-base font-semibold text-ink">
-                Evening Inversion &amp; Night Protocol
-              </h3>
-            </div>
-            <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3">
+          <section className="space-y-3">
+            <h3 className="font-display text-base font-semibold text-balance text-ink">
+              Evening Inversion &amp; Night Protocol
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {plan.eveningRoutine.map((item, idx) => (
                 <ActionRow key={`evening-${idx}`} item={item} />
               ))}
@@ -308,7 +302,7 @@ export function RoutinePlanner({
       </div>
 
       <footer className="p-4 rounded-xl border border-subtle bg-surface text-xs text-ink-muted">
-        <p className="leading-relaxed">{plan.disclaimer}</p>
+        <p className="leading-relaxed text-pretty">{plan.disclaimer}</p>
       </footer>
     </div>
   );

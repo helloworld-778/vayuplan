@@ -35,6 +35,7 @@ interface GroundedChatProps {
   prefillRequest?: { text: string; seq: number } | null;
   onCloseDrawer?: () => void;
   className?: string;
+  style?: React.CSSProperties;
 }
 
 function formatInlineBold(text: string): React.ReactNode[] {
@@ -161,6 +162,7 @@ export function GroundedChat({
   prefillRequest = null,
   onCloseDrawer,
   className = "",
+  style,
 }: GroundedChatProps) {
   const shouldReduceMotion = useReducedMotion();
   const [question, setQuestion] = useState("");
@@ -289,6 +291,7 @@ export function GroundedChat({
 
   return (
     <div
+      style={style}
       className={`bg-surface border border-subtle rounded-xl elevation-2 overflow-hidden flex flex-col min-h-[380px] lg:min-h-0 ${className}`}
     >
       {/* Quiet Frameless Editorial Copilot Header */}
@@ -296,7 +299,7 @@ export function GroundedChat({
         <div className="flex items-center gap-2.5 min-w-0">
           <Sparkles className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
           <div className="min-w-0">
-            <h2 className="font-display text-base font-semibold tracking-tight text-ink truncate">
+            <h2 className="font-display text-base font-semibold tracking-tight text-balance text-ink">
               Ask VayuPlan
             </h2>
             <p className="text-xs text-ink-muted truncate">
@@ -369,9 +372,9 @@ export function GroundedChat({
                     type="button"
                     disabled={isLoading}
                     onClick={() => handleSubmit(q)}
-                    className="py-2.5 px-3 min-h-[44px] text-xs text-ink bg-canvas border border-control hover:border-accent hover:bg-accent-wash rounded-lg transition-all duration-150 text-left leading-snug flex items-center justify-between gap-2"
+                    className="py-2 px-3 min-h-[44px] text-xs text-ink bg-canvas border border-control hover:border-accent hover:bg-accent-wash rounded-lg transition-all duration-150 text-left leading-snug flex items-center justify-between gap-2"
                   >
-                    <span className="truncate">&ldquo;{q}&rdquo;</span>
+                    <span className="line-clamp-2">&ldquo;{q}&rdquo;</span>
                     <Sparkles className="w-3 h-3 text-accent shrink-0 opacity-70" aria-hidden="true" />
                   </motion.button>
                 ))}

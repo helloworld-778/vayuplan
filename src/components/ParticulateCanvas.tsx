@@ -19,6 +19,15 @@ interface Particle {
   hueType: "teal" | "amber" | "slate";
 }
 
+function resolveRgbToken(
+  styles: CSSStyleDeclaration | null,
+  tokenName: string,
+  fallbackRgb: string
+): string {
+  const val = styles?.getPropertyValue(tokenName)?.trim();
+  return val && val.length > 0 ? val : fallbackRgb;
+}
+
 export const ParticulateCanvas: React.FC<ParticulateCanvasProps> = ({
   pm25,
   variant = "obsidian-hero",
@@ -34,14 +43,44 @@ export const ParticulateCanvas: React.FC<ParticulateCanvasProps> = ({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    let animationFrameId: number;
+    let animationFrameId = 0;
+    let isDisposed = false;
     let isReducedMotion = false;
+    let isInView = true;
+    let isTabVisible =
+      typeof document !== "undefined" ? !document.hidden : true;
 
     if (typeof window !== "undefined" && window.matchMedia) {
       isReducedMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)"
       ).matches;
     }
+
+    const rootStyles =
+      typeof window !== "undefined" && typeof getComputedStyle === "function"
+        ? getComputedStyle(document.documentElement)
+        : null;
+
+    const amberRgb = resolveRgbToken(
+      rootStyles,
+      "--particle-amber-rgb",
+      "245, 158, 11"
+    );
+    const slateRgb = resolveRgbToken(
+      rootStyles,
+      "--particle-slate-rgb",
+      "148, 163, 184"
+    );
+    const tealRgb = resolveRgbToken(
+      rootStyles,
+      "--particle-teal-rgb",
+      "45, 212, 191"
+    );
+    const hazeTintRgb = resolveRgbToken(
+      rootStyles,
+      "--particle-haze-tint-rgb",
+      "49, 26, 11"
+    );
 
     // Scale particle count from 14 (at PM2.5 <= 15) to 95 (at PM2.5 >= 350)
     const normalizedPm = Math.min(Math.max(pm25, 10), 400);
@@ -56,7 +95,7 @@ export const ParticulateCanvas: React.FC<ParticulateCanvasProps> = ({
         : 1;
     canvas.width = width * dpr;
     canvas.height = height * dpr;
-    ctx.scale(dpr, dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const isSevere = pm25 >= 150;
     const isModerate = pm25 >= 60 && pm25 < 150;
@@ -81,19 +120,18 @@ export const ParticulateCanvas: React.FC<ParticulateCanvasProps> = ({
       };
     });
 
-    const render = () => {
+    const drawFrame = (advance: boolean) => {
       ctx.clearRect(0, 0, width, height);
 
-      // In chamber variant with severe pollution, render subtle background tint
       if (variant === "chamber" && isSevere) {
-        ctx.fillStyle = "rgba(49, 26, 11, 0.08)";
+        ctx.fillStyle = `rgba(${hazeTintRgb}, 0.08)`;
         ctx.fillRect(0, 0, width, height);
       }
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
 
-        if (!isReducedMotion) {
+        if (advance) {
           p.x += p.vx;
           p.y += p.vy;
 
@@ -109,22 +147,42 @@ export const ParticulateCanvas: React.FC<ParticulateCanvasProps> = ({
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
 
         if (p.hueType === "amber") {
-          ctx.fillStyle = `rgba(245, 158, 11, ${p.alpha * 0.75})`;
+          ctx.fillStyle = `rgba(${amberRgb}, ${p.alpha * 0.75})`;
         } else if (p.hueType === "slate") {
-          ctx.fillStyle = `rgba(148, 163, 184, ${p.alpha * 0.6})`;
+          ctx.fillStyle = `rgba(${slateRgb}, ${p.alpha * 0.6})`;
         } else {
-          // Pine-teal luminous mote
-          ctx.fillStyle = `rgba(45, 212, 191, ${p.alpha * 0.7})`;
+          ctx.fillStyle = `rgba(${tealRgb}, ${p.alpha * 0.7})`;
         }
         ctx.fill();
       }
+    };
 
-      if (!isReducedMotion) {
-        animationFrameId = requestAnimationFrame(render);
+    const tick = () => {
+      if (isDisposed || isReducedMotion || !isInView || !isTabVisible) {
+        animationFrameId = 0;
+        return;
+      }
+      drawFrame(true);
+      animationFrameId = requestAnimationFrame(tick);
+    };
+
+    const syncLoopState = () => {
+      if (isDisposed) return;
+      if (isReducedMotion || !isInView || !isTabVisible) {
+        if (animationFrameId) {
+          cancelAnimationFrame(animationFrameId);
+          animationFrameId = 0;
+        }
+        return;
+      }
+      if (!animationFrameId) {
+        animationFrameId = requestAnimationFrame(tick);
       }
     };
 
-    render();
+    // Draw initial calibrated frame immediately, then animate only when active
+    drawFrame(false);
+    syncLoopState();
 
     const handleResize = () => {
       if (!canvas.parentElement) return;
@@ -132,8 +190,13 @@ export const ParticulateCanvas: React.FC<ParticulateCanvasProps> = ({
       height = canvas.parentElement.clientHeight;
       canvas.width = width * dpr;
       canvas.height = height * dpr;
-      ctx.scale(dpr, dpr);
-      if (isReducedMotion) render();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawFrame(false);
+    };
+
+    const handleVisibilityChange = () => {
+      isTabVisible = !document.hidden;
+      syncLoopState();
     };
 
     let resizeObserver: ResizeObserver | null = null;
@@ -142,9 +205,32 @@ export const ParticulateCanvas: React.FC<ParticulateCanvasProps> = ({
       resizeObserver.observe(canvas.parentElement);
     }
 
+    let intersectionObserver: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined") {
+      intersectionObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          isInView = entry.isIntersecting;
+          syncLoopState();
+        },
+        { threshold: 0.01 }
+      );
+      intersectionObserver.observe(canvas.parentElement || canvas);
+    }
+
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", handleVisibilityChange);
+    }
+
     return () => {
+      isDisposed = true;
       if (animationFrameId) cancelAnimationFrame(animationFrameId);
       if (resizeObserver) resizeObserver.disconnect();
+      if (intersectionObserver) intersectionObserver.disconnect();
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+      }
     };
   }, [pm25, variant]);
 

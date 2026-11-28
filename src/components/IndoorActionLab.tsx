@@ -291,7 +291,7 @@ export function IndoorActionLab({
 
         {exposureWindows.bestVentilationWindow && (
           <div
-            className={`bg-surface p-3 rounded-lg border ${directiveConfig.cardBorder} text-xs shrink-0 sm:text-right`}
+            className={`pt-3 border-t sm:pt-0 sm:border-t-0 sm:border-l sm:pl-4 text-xs shrink-0 sm:text-right ${directiveConfig.cardBorder}`}
           >
             <div className="text-xs text-ink-muted font-medium">
               Optimal Aeration Window
@@ -313,11 +313,11 @@ export function IndoorActionLab({
         )}
       </div>
 
-      {/* Quantified What-If Interventions Ledger + Live Simulator */}
+      {/* 1-Level Interactive Simulator Sheet */}
       <section className="bg-surface border border-subtle rounded-xl elevation-1 overflow-hidden">
         <div className="px-5 py-4 border-b border-subtle flex flex-wrap items-center justify-between gap-2 bg-canvas">
-          <h3 className="font-display text-base font-semibold text-ink">
-            Simulated Home Air Interventions
+          <h3 className="font-display text-base font-semibold text-balance text-ink">
+            Interactive Indoor Envelope Simulator
           </h3>
           <span className="text-xs text-ink-muted font-mono tabular-nums">
             Baseline indoor PM2.5: {indoorAir.estimatedIndoorPm25} µg/m³
@@ -327,17 +327,12 @@ export function IndoorActionLab({
         {/* Interactive What-If Control Bar & Live Haze Meter */}
         <div
           data-testid="indoor-whatif-simulator"
-          className="p-4 sm:p-5 border-b border-subtle bg-surface space-y-4"
+          className="space-y-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h4 className="text-sm font-semibold text-ink">
-                Interactive Indoor Envelope Simulator
-              </h4>
-              <p className="text-xs text-ink-muted">
-                Toggle sealing, HEPA filtration, or indoor smoke sources to recalculate projected indoor PM2.5 live.
-              </p>
-            </div>
+          <div className="px-4 sm:px-5 pt-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-ink-muted">
+              Toggle sealing, HEPA filtration, or indoor smoke sources to recalculate projected indoor PM2.5 live.
+            </p>
 
             {hasSimChanges && (
               <div className="flex flex-wrap items-center gap-2">
@@ -364,9 +359,9 @@ export function IndoorActionLab({
             )}
           </div>
 
-          {/* Live Dual Particulate Chamber: Ambient Outdoor vs Simulated Indoor Clearance */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="relative h-20 rounded-lg border border-subtle bg-subtle overflow-hidden p-2.5 flex flex-col justify-between">
+          {/* Live Dual Particulate Chamber (flat hairline gap-px track, zero nested cards) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 bg-border-subtle gap-px border-y border-subtle">
+            <div className="relative h-20 bg-subtle overflow-hidden p-3 flex flex-col justify-between">
               <ParticulateCanvas
                 pm25={outdoorPm25}
                 variant="chamber"
@@ -374,7 +369,7 @@ export function IndoorActionLab({
               />
               <div className="relative z-10 flex items-center justify-between text-xs">
                 <span className="font-semibold text-ink">Outdoor Atmosphere</span>
-                <span className="font-mono tabular-nums text-xs font-bold text-ink bg-surface/85 px-1.5 py-0.5 rounded border border-subtle">
+                <span className="font-mono tabular-nums text-xs font-bold text-ink bg-surface/85 px-1.5 py-0.5 rounded">
                   {outdoorPm25} µg/m³
                 </span>
               </div>
@@ -383,7 +378,7 @@ export function IndoorActionLab({
               </div>
             </div>
 
-            <div className="relative h-20 rounded-lg border border-subtle bg-canvas overflow-hidden p-2.5 flex flex-col justify-between">
+            <div className="relative h-20 bg-canvas overflow-hidden p-3 flex flex-col justify-between">
               <ParticulateCanvas
                 pm25={simMetrics.simulatedPm25}
                 variant="chamber"
@@ -391,7 +386,7 @@ export function IndoorActionLab({
               />
               <div className="relative z-10 flex items-center justify-between text-xs">
                 <span className="font-semibold text-ink">Indoor Clearing Chamber</span>
-                <span className="font-mono tabular-nums text-xs font-bold text-ink bg-surface/85 px-1.5 py-0.5 rounded border border-subtle">
+                <span className="font-mono tabular-nums text-xs font-bold text-ink bg-surface/85 px-1.5 py-0.5 rounded">
                   {simMetrics.simulatedPm25} µg/m³
                 </span>
               </div>
@@ -408,7 +403,8 @@ export function IndoorActionLab({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="px-4 sm:px-5 pb-5 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <button
               type="button"
               aria-pressed={simWindows === "sealed"}
@@ -493,8 +489,8 @@ export function IndoorActionLab({
             </button>
           </div>
 
-          {/* Animated Live Simulated Indoor Haze Meter */}
-          <div className="rounded-lg border border-subtle bg-canvas p-3.5 space-y-2.5">
+          {/* Animated Live Simulated Indoor Haze Meter (flat tonal strip, zero nested card border) */}
+          <div className="rounded-lg bg-subtle p-3.5 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-ink">
@@ -534,7 +530,7 @@ export function IndoorActionLab({
               </span>
             </div>
 
-            <div className="h-2 w-full rounded-full bg-subtle overflow-hidden">
+            <div className="h-2 w-full rounded-full bg-surface overflow-hidden">
               <motion.div
                 initial={false}
                 animate={{ scaleX: simBarRatio }}
@@ -547,13 +543,20 @@ export function IndoorActionLab({
               />
             </div>
           </div>
+          </div>
         </div>
+      </section>
 
-        <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3">
+      {/* Quantified Home Air Interventions (1-level cards under borderless section heading) */}
+      <section className="space-y-3">
+        <h3 className="font-display text-base font-semibold text-balance text-ink">
+          Simulated Home Air Interventions
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {indoorAir.interventions.map((item) => (
-            <div
+            <article
               key={item.id}
-              className="rounded-lg border border-subtle bg-canvas p-4 sm:p-5 text-xs flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:shadow-level-2 transition-all duration-150"
+              className="rounded-xl border border-subtle bg-surface p-4 sm:p-5 elevation-1 text-xs flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:shadow-level-2 transition-all duration-150"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
@@ -568,7 +571,7 @@ export function IndoorActionLab({
                     tone="accent"
                     size="xs"
                   />
-                  <h4 className="font-semibold text-ink text-sm">
+                  <h4 className="font-semibold text-ink text-sm text-balance">
                     {item.title}
                   </h4>
                 </div>
@@ -599,27 +602,25 @@ export function IndoorActionLab({
               </div>
 
               <MechanismDisclosure explanation={item.explanation} />
-            </div>
+            </article>
           ))}
         </div>
       </section>
 
-      {/* Household Clean-Air Protocols */}
+      {/* Household Clean-Air Protocols (1-level cards under borderless section heading) */}
       {plan.indoorHacks.length > 0 && (
-        <section className="bg-surface border border-subtle rounded-xl elevation-1 overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-subtle bg-canvas">
-            <h3 className="font-display text-base font-semibold text-ink">
-              Household Clean-Air Protocols
-            </h3>
-          </div>
-          <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3">
+        <section className="space-y-3">
+          <h3 className="font-display text-base font-semibold text-balance text-ink">
+            Household Clean-Air Protocols
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {plan.indoorHacks.map((hack, idx) => (
-              <div
+              <article
                 key={idx}
-                className="rounded-lg border border-subtle bg-canvas p-4 sm:p-5 text-xs flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:shadow-level-2 transition-all duration-150"
+                className="rounded-xl border border-subtle bg-surface p-4 sm:p-5 elevation-1 text-xs flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:shadow-level-2 transition-all duration-150"
               >
                 <div>
-                  <h4 className="font-semibold text-ink text-sm mb-1.5">
+                  <h4 className="font-semibold text-ink text-sm mb-1.5 text-balance">
                     {hack.title}
                   </h4>
                   <p className="text-ink-secondary leading-relaxed">
@@ -637,7 +638,7 @@ export function IndoorActionLab({
 
                   <MechanismDisclosure explanation={hack.whyMechanism} />
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         </section>

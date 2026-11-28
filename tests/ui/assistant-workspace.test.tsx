@@ -447,4 +447,100 @@ describe("/assistant AI-First Split Cockpit", () => {
       expect(blrBtn.querySelector("[data-beacon-state]")).toHaveAttribute("data-beacon-state", "good");
     });
   });
+
+  it("places workspace h1 before HouseholdProfiler in DOM order and enforces LocationChooserModal combobox ARIA, 44px close, inert isolation, and focus restore", async () => {
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.startsWith("/api/locations")) {
+        return new Response(
+          JSON.stringify({
+            results: [
+              {
+                name: "Pune",
+                state: "Maharashtra",
+                country: "India",
+                lat: 18.5204,
+                lon: 73.8567,
+              },
+              {
+                name: "Patna",
+                state: "Bihar",
+                country: "India",
+                lat: 25.5941,
+                lon: 85.1376,
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      if (url.startsWith("/api/air-quality")) {
+        return new Response(JSON.stringify(mockSnapshot), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.startsWith("/api/assistant/plan")) {
+        return new Response(
+          JSON.stringify({ plan: mockPlan, analytics: mockAnalytics }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response(JSON.stringify({ results: [] }), { status: 200 });
+    });
+
+    render(<AssistantPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Morning PM2.5 in New Delhi/i)).toBeInTheDocument();
+    });
+
+    // Strict h1 before HouseholdProfiler in DOM order
+    const h1 = screen.getByRole("heading", { level: 1, name: /New Delhi, Delhi/i });
+    const householdRegion = screen.getByRole("region", {
+      name: /household context and exposure controls/i,
+    });
+    expect(
+      h1.compareDocumentPosition(householdRegion) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    // Open LocationChooserModal via Cities button
+    const backgroundShell = screen.getByTestId("assistant-background-shell");
+    const citiesBtn = screen.getByRole("button", { name: /open location selector dialog/i });
+    citiesBtn.focus();
+    fireEvent.click(citiesBtn);
+
+    const dialog = await screen.findByRole("dialog", { name: /select city or district/i });
+    expect(dialog).toBeInTheDocument();
+    expect(backgroundShell).toHaveAttribute("inert");
+    expect(backgroundShell).toHaveAttribute("aria-hidden", "true");
+
+    const closeBtn = within(dialog).getByRole("button", { name: /close location chooser/i });
+    expect(closeBtn.className).toContain("min-w-[44px]");
+    expect(closeBtn.className).toContain("min-h-[44px]");
+
+    // Combobox ARIA wiring in modal search
+    const modalCombobox = within(dialog).getByRole("combobox", { name: /search indian city/i });
+    fireEvent.change(modalCombobox, { target: { value: "Pune" } });
+
+    const option0 = await within(dialog).findByRole("option", { name: /Pune/i });
+    expect(modalCombobox).toHaveAttribute("aria-expanded", "true");
+    expect(modalCombobox).toHaveAttribute("aria-controls", "modal-location-results");
+    expect(option0).toHaveAttribute("id", "modal-location-option-0");
+    expect(option0).toHaveAttribute("aria-selected", "false");
+
+    fireEvent.keyDown(modalCombobox, { key: "ArrowDown" });
+    expect(modalCombobox).toHaveAttribute("aria-activedescendant", "modal-location-option-0");
+    expect(option0).toHaveAttribute("aria-selected", "true");
+
+    // Escape closes modal, clears inert, and restores focus to Cities trigger
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: /select city or district/i })).not.toBeInTheDocument();
+    });
+    expect(backgroundShell).not.toHaveAttribute("inert");
+    await waitFor(() => {
+      expect(citiesBtn).toHaveFocus();
+    });
+  });
 });

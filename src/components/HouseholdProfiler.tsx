@@ -247,18 +247,19 @@ export function HouseholdProfiler({
         id="household-context-drawer"
         data-open={isExpanded ? "true" : "false"}
         aria-hidden={!isExpanded}
-        inert={!isExpanded}
+        inert={!isExpanded || undefined}
         className={`disclosure-grid bg-canvas rounded-b-xl ${
           isExpanded ? "border-t border-subtle" : ""
         }`}
       >
         <div className="disclosure-grid-inner">
           <div className="p-5 sm:p-6 space-y-6">
+            <h2 className="sr-only">Household Exposure Configuration</h2>
             {/* Persona Selection */}
             <div>
-              <h2 className="text-xs font-semibold text-ink mb-2.5">
+              <h3 className="text-xs font-semibold text-ink mb-2.5">
                 Persona &amp; Activity Profile
-              </h2>
+              </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 {PERSONAS.map((p) => {
                   const isSelected = draft.persona === p.value;

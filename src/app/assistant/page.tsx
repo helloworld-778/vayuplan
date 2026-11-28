@@ -21,6 +21,7 @@ import {
 import { HouseholdProfiler } from "@/components/HouseholdProfiler";
 import { WorkspaceTabs } from "@/components/WorkspaceTabs";
 import { GroundedChat, ChatMessage } from "@/components/GroundedChat";
+import { LocationChooserModal } from "@/components/LocationChooserModal";
 import { AlertCircle, RefreshCw, Sparkles } from "lucide-react";
 
 const STORAGE_KEY_LOCATION = "vayuplan_location";
@@ -51,6 +52,7 @@ function AssistantWorkspaceContent() {
     seq: number;
   } | null>(null);
   const [isMobileCopilotOpen, setIsMobileCopilotOpen] = useState(false);
+  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
 
   const [isTelemetryLoading, setIsTelemetryLoading] = useState(true);
   const [isPlanLoading, setIsPlanLoading] = useState(false);
@@ -58,11 +60,17 @@ function AssistantWorkspaceContent() {
   const [planError, setPlanError] = useState<string | null>(null);
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
 
+  const workspaceShellRef = useRef<HTMLDivElement>(null);
   const activeTelemetryAbortRef = useRef<AbortController | null>(null);
   const activePlanAbortRef = useRef<AbortController | null>(null);
   const tabsSectionRef = useRef<HTMLDivElement>(null);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
   const mobileDialogRef = useRef<HTMLDivElement>(null);
+  const citiesButtonRef = useRef<HTMLButtonElement>(null);
+
+  const handleTopBarHeightChange = useCallback((height: number) => {
+    workspaceShellRef.current?.style.setProperty("--topbar-offset", `${height}px`);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -94,7 +102,7 @@ function AssistantWorkspaceContent() {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setIsMobileCopilotOpen(false);
-        mobileTriggerRef.current?.focus();
+        setTimeout(() => mobileTriggerRef.current?.focus(), 0);
         return;
       }
 
@@ -435,8 +443,13 @@ function AssistantWorkspaceContent() {
     plan !== null &&
     analytics !== null;
 
+  const isBackgroundIsolated = isMobileCopilotOpen || isLocationModalOpen;
+
   return (
-    <div className="relative min-h-screen flex flex-col bg-canvas text-ink overflow-x-clip">
+    <div
+      ref={workspaceShellRef}
+      className="relative min-h-screen flex flex-col bg-canvas text-ink overflow-x-clip"
+    >
       <AtmosphericLayer
         category={snapshot?.category ?? null}
         variant="canvas"
@@ -446,11 +459,11 @@ function AssistantWorkspaceContent() {
         {liveAnnouncement}
       </div>
 
-      {/* Background Workspace Shell isolated via inert + aria-hidden when mobile Copilot modal opens */}
+      {/* Background Workspace Shell isolated via inert + aria-hidden when modal/drawer opens */}
       <div
         data-testid="assistant-background-shell"
-        inert={isMobileCopilotOpen || undefined}
-        aria-hidden={isMobileCopilotOpen || undefined}
+        inert={isBackgroundIsolated || undefined}
+        aria-hidden={isBackgroundIsolated || undefined}
         className="relative flex-1 flex flex-col"
       >
         <TopBar
@@ -461,12 +474,25 @@ function AssistantWorkspaceContent() {
           isLoading={isTelemetryLoading}
           activePresetCategory={snapshot?.category ?? null}
           isPresetReady={isCityFullyReady}
+          onOpenLocationModal={() => setIsLocationModalOpen(true)}
+          citiesButtonRef={citiesButtonRef}
+          onHeaderHeightChange={handleTopBarHeightChange}
         />
 
         <main
           id="main-content"
-          className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6"
+          className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5"
         >
+          {/* Single Top-Level Workspace Heading Before HouseholdProfiler (strict h1 -> h2 -> h3 DOM hierarchy) */}
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h1 className="font-display text-2xl sm:text-[2rem] font-bold tracking-tight text-balance text-ink leading-tight">
+              {location.name}, {location.state}
+            </h1>
+            <span className="font-mono tabular-nums text-xs text-ink-muted">
+              {location.lat.toFixed(2)}°N, {location.lon.toFixed(2)}°E · Air Intelligence
+            </span>
+          </div>
+
           {errorMessage && (
             <div
               role="alert"
@@ -559,10 +585,11 @@ function AssistantWorkspaceContent() {
               )}
             </div>
 
-            {/* Right Persistent AI Copilot Rail (lg+ desktop viewports) */}
+            {/* Right Persistent AI Copilot Rail (lg+ desktop viewports, dynamic TopBar offset) */}
             <aside
               aria-label="Ask VayuPlan AI Copilot"
-              className="hidden lg:block sticky top-[84px]"
+              style={{ top: "calc(var(--topbar-offset, 76px) + 16px)" }}
+              className="hidden lg:block sticky"
             >
               {snapshot ? (
                 <GroundedChat
@@ -571,10 +598,17 @@ function AssistantWorkspaceContent() {
                   messages={chatMessages}
                   onMessagesChange={setChatMessages}
                   prefillRequest={copilotPrefill}
-                  className="h-[calc(100vh-100px)]"
+                  style={{
+                    height: "calc(100vh - var(--topbar-offset, 76px) - 32px)",
+                  }}
                 />
               ) : (
-                <div className="h-[calc(100vh-100px)] bg-surface border border-subtle rounded-xl elevation-2 p-5 animate-pulse space-y-4">
+                <div
+                  style={{
+                    height: "calc(100vh - var(--topbar-offset, 76px) - 32px)",
+                  }}
+                  className="bg-surface border border-subtle rounded-xl elevation-2 p-5 animate-pulse space-y-4"
+                >
                   <div className="h-10 bg-subtle rounded-lg" />
                   <div className="h-24 bg-subtle rounded-lg" />
                   <div className="h-12 bg-subtle rounded-lg" />
@@ -619,6 +653,15 @@ function AssistantWorkspaceContent() {
         </footer>
       </div>
 
+      {/* Location Chooser Dialog mounted outside inert background shell */}
+      <LocationChooserModal
+        isOpen={isLocationModalOpen}
+        onClose={() => setIsLocationModalOpen(false)}
+        onSelectLocation={handleSelectLocation}
+        currentLocation={location}
+        restoreFocusRef={citiesButtonRef}
+      />
+
       {/* Mobile / Tablet Slide-Up Copilot Drawer (mounted outside inert background shell) */}
       <AnimatePresence>
         {isMobileCopilotOpen && snapshot && (
@@ -630,7 +673,7 @@ function AssistantWorkspaceContent() {
             onClick={(e) => {
               if (e.target === e.currentTarget) {
                 setIsMobileCopilotOpen(false);
-                mobileTriggerRef.current?.focus();
+                setTimeout(() => mobileTriggerRef.current?.focus(), 0);
               }
             }}
             className="lg:hidden fixed inset-0 z-50 bg-obsidian/55 flex items-end justify-center overscroll-contain"
@@ -655,7 +698,7 @@ function AssistantWorkspaceContent() {
                 prefillRequest={copilotPrefill}
                 onCloseDrawer={() => {
                   setIsMobileCopilotOpen(false);
-                  mobileTriggerRef.current?.focus();
+                  setTimeout(() => mobileTriggerRef.current?.focus(), 0);
                 }}
                 className="h-full rounded-none border-0 rounded-t-2xl"
               />

@@ -6,6 +6,7 @@ import {
   motion,
   useReducedMotion,
   useSpring,
+  useTransform,
 } from "framer-motion";
 import { HourlyAirPoint, NaqiCategory } from "@/types/air-quality";
 import {
@@ -300,6 +301,8 @@ export function HourlyExposureChart({
     stiffness: 340,
     damping: 32,
   });
+  const dotLeftPct = useTransform(springX, (v) => `${(v / width) * 100}%`);
+  const dotTopPct = useTransform(springY, (v) => `${(v / height) * 100}%`);
 
   const activeCoord =
     activePointIndex !== null && coords[activePointIndex]
@@ -350,7 +353,7 @@ export function HourlyExposureChart({
       return null;
     }
     const rawPct = ((spanX + spanW / 2) / width) * 100;
-    const centerPct = Math.min(84, Math.max(16, rawPct));
+    const centerPct = Math.min(86, Math.max(14, rawPct));
     const labelHours = `${win.startHour.toString().padStart(2, "0")}:00–${win.endHour
       .toString()
       .padStart(2, "0")}:00`;
@@ -362,7 +365,7 @@ export function HourlyExposureChart({
   const isBandClose =
     bestSpan !== null &&
     worstSpan !== null &&
-    Math.abs(bestSpan.centerPct - worstSpan.centerPct) < 22;
+    Math.abs(bestSpan.centerPct - worstSpan.centerPct) < 34;
 
   const tangentData = useMemo(() => {
     if (activePointIndex === null || coords.length === 0) return null;
@@ -376,36 +379,31 @@ export function HourlyExposureChart({
     const prevPt = coords[prevIdx];
     const nextPt = coords[nextIdx];
 
-    // Derivative in PM2.5 units per hour
     const hourDelta = Math.max(1, nextIdx - prevIdx);
     const dPm25 = (nextPt.pm25 - prevPt.pm25) / hourDelta;
 
-    // Angle in SVG pixel space
     const dx = nextPt.x - prevPt.x;
     const dy = nextPt.y - prevPt.y;
     const angleRad = dx !== 0 ? Math.atan2(dy, dx) : 0;
 
-    // 36px total segment length (18px backwards, 18px forwards)
     const segLen = 18;
     const x1 = current.x - segLen * Math.cos(angleRad);
     const y1 = current.y - segLen * Math.sin(angleRad);
     const x2 = current.x + segLen * Math.cos(angleRad);
     const y2 = current.y + segLen * Math.sin(angleRad);
 
-    let strokeColor = "var(--accent-primary)"; // steady
-    let trendLabel = "Steady";
+    let strokeColor = "var(--accent-primary)";
+    let trendLabel = `${dPm25 >= 0 ? "+" : ""}${dPm25.toFixed(1)} µg/m³/hr (Steady)`;
     let trendClass = "text-accent";
 
     if (dPm25 > 3) {
-      strokeColor = "#DC2626"; // muted crimson rising
+      strokeColor = "var(--chart-trend-rising)";
       trendLabel = `+${dPm25.toFixed(1)} µg/m³/hr (Accumulating)`;
       trendClass = "text-danger-icon";
     } else if (dPm25 < -3) {
-      strokeColor = "#059669"; // emerald clearing
+      strokeColor = "var(--chart-trend-clearing)";
       trendLabel = `${dPm25.toFixed(1)} µg/m³/hr (Clearing)`;
       trendClass = "text-success";
-    } else {
-      trendLabel = `${dPm25 >= 0 ? "+" : ""}${dPm25.toFixed(1)} µg/m³/hr (Steady)`;
     }
 
     return {
@@ -492,7 +490,7 @@ export function HourlyExposureChart({
       {/* Header & Legend */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <h3 className="font-display text-base font-semibold tracking-tight text-ink">
+          <h3 className="font-display text-base font-semibold tracking-tight text-balance text-ink">
             Diurnal Exposure Curve (Next 24–36 Hours)
           </h3>
           <p className="text-xs text-ink-muted mt-0.5">
@@ -529,26 +527,28 @@ export function HourlyExposureChart({
           if (e.pointerType !== "touch") setActivePointIndex(null);
         }}
         onPointerCancel={() => setActivePointIndex(null)}
-        className="relative rounded-lg border border-subtle bg-surface p-3 select-none"
+        className="relative rounded-lg border border-subtle bg-canvas p-3 select-none"
       >
-        {/* Mobile-Legible DOM HTML Zone Callouts Centered Over Shaded Bands */}
+        {/* Mobile: inline wrapping row (<640px) preventing plot-edge overhang; Desktop (sm+): aligned over shaded band midpoints */}
         {(bestSpan || worstSpan) && (
           <div
-            className={`relative mb-2 ml-10 transition-all duration-150 ${
-              isBandClose ? "h-14" : "h-7"
+            className={`flex flex-wrap items-center gap-2 mb-2.5 pl-10 sm:pl-0 sm:ml-10 sm:block sm:relative sm:mb-2 sm:transition-all sm:duration-150 ${
+              isBandClose ? "sm:h-14" : "sm:h-7"
             }`}
           >
             {bestSpan && (
               <div
                 data-testid="chart-best-2h-band"
-                style={{
-                  left: `clamp(10%, ${bestSpan.centerPct}%, 90%)`,
-                  top:
-                    isBandClose && worstSpan && bestSpan.centerPct > worstSpan.centerPct
-                      ? "28px"
-                      : "0px",
-                }}
-                className={`absolute -translate-x-1/2 whitespace-nowrap inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-xs font-mono font-bold tracking-wide shadow-sm transition-all duration-150 ${NAQI_THEMES.Good.badgeBg}`}
+                style={
+                  {
+                    "--band-left": `clamp(14%, ${bestSpan.centerPct}%, 86%)`,
+                    "--band-top":
+                      isBandClose && worstSpan && bestSpan.centerPct > worstSpan.centerPct
+                        ? "28px"
+                        : "0px",
+                  } as React.CSSProperties
+                }
+                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-xs font-mono font-bold tracking-wide shadow-sm whitespace-nowrap sm:absolute sm:left-[var(--band-left)] sm:top-[var(--band-top)] sm:-translate-x-1/2 sm:transition-all sm:duration-150 ${NAQI_THEMES.Good.badgeBg}`}
               >
                 <span>BEST 2H</span>
                 <span className="font-normal opacity-90">{bestSpan.labelHours}</span>
@@ -558,14 +558,16 @@ export function HourlyExposureChart({
             {worstSpan && (
               <div
                 data-testid="chart-peak-smog-band"
-                style={{
-                  left: `clamp(10%, ${worstSpan.centerPct}%, 90%)`,
-                  top:
-                    isBandClose && bestSpan && worstSpan.centerPct >= bestSpan.centerPct
-                      ? "28px"
-                      : "0px",
-                }}
-                className={`absolute -translate-x-1/2 whitespace-nowrap inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-xs font-mono font-bold tracking-wide shadow-sm transition-all duration-150 ${NAQI_THEMES["Very Poor"].badgeBg}`}
+                style={
+                  {
+                    "--band-left": `clamp(14%, ${worstSpan.centerPct}%, 86%)`,
+                    "--band-top":
+                      isBandClose && bestSpan && worstSpan.centerPct >= bestSpan.centerPct
+                        ? "28px"
+                        : "0px",
+                  } as React.CSSProperties
+                }
+                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-xs font-mono font-bold tracking-wide shadow-sm whitespace-nowrap sm:absolute sm:left-[var(--band-left)] sm:top-[var(--band-top)] sm:-translate-x-1/2 sm:transition-all sm:duration-150 ${NAQI_THEMES["Very Poor"].badgeBg}`}
               >
                 <span>PEAK SMOG</span>
                 <span className="font-normal opacity-90">{worstSpan.labelHours}</span>
@@ -586,206 +588,217 @@ export function HourlyExposureChart({
           </div>
 
           <div className="relative flex-1 min-w-0">
-            <svg
-              ref={svgRef}
-              viewBox={`0 0 ${width} ${height}`}
-              className="w-full h-44 sm:h-52 block overflow-visible touch-pan-y"
-              preserveAspectRatio="none"
-              role="img"
-              aria-label="Diurnal hourly air quality curve"
-              onPointerDown={(e) => {
-                try {
-                  e.currentTarget.setPointerCapture?.(e.pointerId);
-                } catch {
-                  // Ignore synthetic test events without active pointerId
-                }
-                scrubFromClientX(e.clientX);
-              }}
-              onPointerMove={(e) => scrubFromClientX(e.clientX)}
-              onPointerUp={(e) => {
-                try {
-                  if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
-                    e.currentTarget.releasePointerCapture?.(e.pointerId);
+            {/* Fixed-aspect SVG Plot Wrapper for exact HTML circle dot overlay tracking */}
+            <div className="relative w-full h-44 sm:h-52">
+              <svg
+                ref={svgRef}
+                viewBox={`0 0 ${width} ${height}`}
+                className="w-full h-full block overflow-visible touch-pan-y"
+                preserveAspectRatio="none"
+                role="img"
+                aria-label="Diurnal hourly air quality curve"
+                onPointerDown={(e) => {
+                  try {
+                    e.currentTarget.setPointerCapture?.(e.pointerId);
+                  } catch {
+                    // Ignore synthetic test events without active pointerId
                   }
-                } catch {
-                  // Ignore release edge cases
-                }
-              }}
-            >
-              <defs>
-                <linearGradient id="diurnalTealFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.18" />
-                  <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity="0.01" />
-                </linearGradient>
-              </defs>
-
-              {/* Horizontal Gridlines */}
-              {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-                const y = paddingY + chartHeight * (1 - ratio);
-                return (
-                  <line
-                    key={ratio}
-                    x1={paddingX}
-                    y1={y}
-                    x2={width - paddingX}
-                    y2={y}
-                    stroke={
-                      ratio === 0 ? "var(--border-control)" : "var(--border-subtle)"
+                  scrubFromClientX(e.clientX);
+                }}
+                onPointerMove={(e) => scrubFromClientX(e.clientX)}
+                onPointerUp={(e) => {
+                  try {
+                    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+                      e.currentTarget.releasePointerCapture?.(e.pointerId);
                     }
-                    strokeDasharray={ratio === 0 ? undefined : "3 3"}
-                    strokeWidth="1"
-                  />
-                );
-              })}
+                  } catch {
+                    // Ignore release edge cases
+                  }
+                }}
+              >
+                <defs>
+                  <linearGradient id="diurnalTealFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.18" />
+                    <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity="0.01" />
+                  </linearGradient>
+                </defs>
 
-              {/* Shaded Peak Smog Band */}
-              {worstSpan && (
-                <g>
-                  <rect
-                    x={worstSpan.x}
-                    y={paddingY}
-                    width={worstSpan.width}
-                    height={chartHeight}
-                    fill="rgba(220, 38, 38, 0.11)"
-                  />
-                  <line
-                    x1={worstSpan.x}
-                    y1={paddingY}
-                    x2={worstSpan.x + worstSpan.width}
-                    y2={paddingY}
-                    stroke={NAQI_THEMES["Very Poor"].accentColor}
-                    strokeWidth="2"
-                    strokeDasharray="4 3"
-                  />
-                </g>
-              )}
+                {/* Horizontal Gridlines */}
+                {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+                  const y = paddingY + chartHeight * (1 - ratio);
+                  return (
+                    <line
+                      key={ratio}
+                      x1={paddingX}
+                      y1={y}
+                      x2={width - paddingX}
+                      y2={y}
+                      stroke={
+                        ratio === 0 ? "var(--border-control)" : "var(--border-subtle)"
+                      }
+                      strokeDasharray={ratio === 0 ? undefined : "3 3"}
+                      strokeWidth="1"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  );
+                })}
 
-              {/* Shaded Best 2h Band */}
-              {bestSpan && (
-                <g>
-                  <rect
-                    x={bestSpan.x}
-                    y={paddingY}
-                    width={bestSpan.width}
-                    height={chartHeight}
-                    fill="rgba(5, 150, 105, 0.12)"
-                  />
-                  <line
-                    x1={bestSpan.x}
-                    y1={paddingY}
-                    x2={bestSpan.x + bestSpan.width}
-                    y2={paddingY}
-                    stroke={NAQI_THEMES.Good.accentColor}
-                    strokeWidth="2"
-                    strokeDasharray="4 3"
-                  />
-                </g>
-              )}
+                {/* Shaded Peak Smog Band */}
+                {worstSpan && (
+                  <g>
+                    <rect
+                      x={worstSpan.x}
+                      y={paddingY}
+                      width={worstSpan.width}
+                      height={chartHeight}
+                      fill="var(--chart-peak-fill)"
+                    />
+                    <line
+                      x1={worstSpan.x}
+                      y1={paddingY}
+                      x2={worstSpan.x + worstSpan.width}
+                      y2={paddingY}
+                      stroke={NAQI_THEMES["Very Poor"].accentColor}
+                      strokeWidth="2"
+                      strokeDasharray="4 3"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </g>
+                )}
 
-              {/* Area Fill & Draw-On Monotone Cubic Curve */}
-              {areaPath && <path d={areaPath} fill="url(#diurnalTealFill)" />}
-              <motion.path
-                key={`${points[0]?.timeIso ?? "empty"}-${points.length}`}
-                d={linePath}
-                fill="none"
-                stroke="var(--ink-primary)"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                initial={shouldReduceMotion ? false : { pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={
-                  shouldReduceMotion
-                    ? { duration: 0 }
-                    : { duration: 0.75, ease: [0.16, 1, 0.3, 1] }
-                }
-              />
+                {/* Shaded Best 2h Band */}
+                {bestSpan && (
+                  <g>
+                    <rect
+                      x={bestSpan.x}
+                      y={paddingY}
+                      width={bestSpan.width}
+                      height={chartHeight}
+                      fill="var(--chart-best-fill)"
+                    />
+                    <line
+                      x1={bestSpan.x}
+                      y1={paddingY}
+                      x2={bestSpan.x + bestSpan.width}
+                      y2={paddingY}
+                      stroke={NAQI_THEMES.Good.accentColor}
+                      strokeWidth="2"
+                      strokeDasharray="4 3"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </g>
+                )}
 
-              {coords.length === 1 && (
-                <circle
-                  cx={coords[0].x}
-                  cy={coords[0].y}
-                  r="5"
-                  fill="var(--bg-surface)"
-                  stroke="var(--accent-primary)"
+                {/* Area Fill & Draw-On Monotone Cubic Curve */}
+                {areaPath && <path d={areaPath} fill="url(#diurnalTealFill)" />}
+                <motion.path
+                  key={`${points[0]?.timeIso ?? "empty"}-${points.length}`}
+                  d={linePath}
+                  fill="none"
+                  stroke="var(--ink-primary)"
                   strokeWidth="2.5"
-                />
-              )}
-
-              {/* Tangent Slope Segment Along Instantaneous Derivative */}
-              {tangentData && (
-                <line
-                  data-testid="chart-tangent-slope-segment"
-                  x1={tangentData.x1}
-                  y1={tangentData.y1}
-                  x2={tangentData.x2}
-                  y2={tangentData.y2}
-                  stroke={tangentData.strokeColor}
-                  strokeWidth="2.5"
-                  strokeDasharray="4 2.5"
                   strokeLinecap="round"
-                  className="pointer-events-none"
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                  initial={shouldReduceMotion ? false : { pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0 }
+                      : { duration: 0.75, ease: [0.16, 1, 0.3, 1] }
+                  }
+                />
+
+                {/* Tangent Slope Segment Along Instantaneous Derivative */}
+                {tangentData && (
+                  <line
+                    data-testid="chart-tangent-slope-segment"
+                    x1={tangentData.x1}
+                    y1={tangentData.y1}
+                    x2={tangentData.x2}
+                    y2={tangentData.y2}
+                    stroke={tangentData.strokeColor}
+                    strokeWidth="2.5"
+                    strokeDasharray="4 2.5"
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                    className="pointer-events-none"
+                  />
+                )}
+
+                {/* Spring-Tracked Active Crosshair Guide Lines */}
+                {activeCoord && (
+                  <g className="pointer-events-none">
+                    <motion.line
+                      x1={springX}
+                      y1={paddingY}
+                      x2={springX}
+                      y2={paddingY + chartHeight}
+                      stroke="var(--accent-primary)"
+                      strokeWidth="1.5"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    <motion.line
+                      x1={paddingX}
+                      y1={springY}
+                      x2={springX}
+                      y2={springY}
+                      stroke="var(--border-control)"
+                      strokeWidth="1"
+                      strokeDasharray="3 3"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </g>
+                )}
+
+                {/* Full-Column Hit Targets per Hour */}
+                {coords.map((c, idx) => {
+                  const col = columns[idx];
+                  if (!col) return null;
+                  return (
+                    <rect
+                      key={`hit-${idx}`}
+                      data-testid={`hour-hit-${idx}`}
+                      x={col.x}
+                      y={paddingY}
+                      width={col.w}
+                      height={chartHeight}
+                      fill="transparent"
+                      className="cursor-crosshair"
+                      onPointerEnter={() => setActivePointIndex(idx)}
+                      onPointerMove={() => setActivePointIndex(idx)}
+                      onPointerDown={() => setActivePointIndex(idx)}
+                    />
+                  );
+                })}
+              </svg>
+
+              {/* Undistorted HTML Single-Point Marker */}
+              {coords.length === 1 && !activeCoord && (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    left: `${(coords[0].x / width) * 100}%`,
+                    top: `${(coords[0].y / height) * 100}%`,
+                  }}
+                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-surface border-2 border-accent"
                 />
               )}
 
-              {/* Spring-Tracked Active Crosshair & Concentric Node Ring */}
+              {/* Undistorted Concentric Node Ring Overlay (immune to SVG aspect-ratio squashing) */}
               {activeCoord && (
-                <g className="pointer-events-none">
-                  <motion.line
-                    x1={springX}
-                    y1={paddingY}
-                    x2={springX}
-                    y2={paddingY + chartHeight}
-                    stroke="var(--accent-primary)"
-                    strokeWidth="1.5"
-                  />
-                  <motion.line
-                    x1={paddingX}
-                    y1={springY}
-                    x2={springX}
-                    y2={springY}
-                    stroke="var(--border-control)"
-                    strokeWidth="1"
-                    strokeDasharray="3 3"
-                  />
-                  <motion.circle
-                    cx={springX}
-                    cy={springY}
-                    r="6"
-                    fill="var(--bg-surface)"
-                    stroke="var(--accent-primary)"
-                    strokeWidth="2.5"
-                  />
-                  <motion.circle
-                    cx={springX}
-                    cy={springY}
-                    r="2.2"
-                    fill="var(--accent-primary)"
-                  />
-                </g>
+                <motion.span
+                  aria-hidden="true"
+                  style={{
+                    left: dotLeftPct,
+                    top: dotTopPct,
+                  }}
+                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-surface border-2 border-accent flex items-center justify-center shadow-sm"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-accent" />
+                </motion.span>
               )}
-
-              {/* Full-Column Hit Targets per Hour */}
-              {coords.map((c, idx) => {
-                const col = columns[idx];
-                if (!col) return null;
-                return (
-                  <rect
-                    key={`hit-${idx}`}
-                    data-testid={`hour-hit-${idx}`}
-                    x={col.x}
-                    y={paddingY}
-                    width={col.w}
-                    height={chartHeight}
-                    fill="transparent"
-                    className="cursor-crosshair"
-                    onPointerEnter={() => setActivePointIndex(idx)}
-                    onPointerMove={() => setActivePointIndex(idx)}
-                    onPointerDown={() => setActivePointIndex(idx)}
-                  />
-                );
-              })}
-            </svg>
+            </div>
 
             {/* Clamped Floating / Mobile Inline Docked Tooltip Card */}
             <AnimatePresence>
@@ -896,28 +909,22 @@ export function HourlyExposureChart({
               ? "100%"
               : `${tick.pct.toFixed(2)}%`;
             const translateClass = tick.isFirst
-              ? "translate-x-0"
+              ? "translate-x-0 text-left"
               : tick.isLast
-              ? "-translate-x-full"
-              : "-translate-x-1/2";
+              ? "-translate-x-full text-right"
+              : "-translate-x-1/2 text-center";
+
             return (
               <span
-                key={`${tick.timeIso}-${i}`}
+                key={`x-tick-${i}-${tick.hour}`}
                 style={{ left: leftStyle }}
-                className={`absolute top-0 whitespace-nowrap ${translateClass}`}
+                className={`absolute top-0 ${translateClass} whitespace-nowrap`}
               >
                 {tick.hour.toString().padStart(2, "0")}:00
               </span>
             );
           })}
         </div>
-      </div>
-
-      <div className="mt-3 pt-3 border-t border-subtle flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
-        <span>X: Local IST · Y: PM2.5 (µg/m³)</span>
-        <span>
-          Drag horizontally, tap points, or press Left/Right arrow keys to scrub
-        </span>
       </div>
     </div>
   );

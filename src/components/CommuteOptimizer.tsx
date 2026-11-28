@@ -75,7 +75,7 @@ export function CommuteOptimizer({
                   size="sm"
                 />
                 <div>
-                  <h3 className="font-display text-base font-semibold text-ink">
+                  <h3 className="font-display text-base font-semibold text-balance text-ink">
                     Switch to {commuteImpact.recommendedAlternative.label}
                   </h3>
                   <p className="text-xs text-ink-muted">
@@ -410,23 +410,21 @@ export function CommuteOptimizer({
         </div>
       </div>
 
-      {/* Sustainable Alternatives Ledger (spaced 2-col cards, zero divide artifacts) */}
+      {/* Sustainable Alternatives Ledger (1-level cards under borderless section heading) */}
       {plan.sustainableAlternatives.length > 0 && (
-        <section className="bg-surface border border-subtle rounded-xl elevation-1 overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-subtle bg-canvas">
-            <h3 className="font-display text-base font-semibold text-ink">
-              Sustainable Transit Actions
-            </h3>
-          </div>
-          <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3">
+        <section className="space-y-3">
+          <h3 className="font-display text-base font-semibold text-balance text-ink">
+            Sustainable Transit Actions
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {plan.sustainableAlternatives.map((alt, idx) => (
-              <div
+              <article
                 key={idx}
-                className="rounded-lg border border-subtle bg-canvas p-4 sm:p-5 text-xs flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:shadow-level-2 transition-all duration-150"
+                className="rounded-xl border border-subtle bg-surface p-4 sm:p-5 elevation-1 text-xs flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:shadow-level-2 transition-all duration-150"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <h4 className="font-semibold text-ink text-sm">
+                    <h4 className="font-semibold text-ink text-sm text-balance">
                       {alt.title}
                     </h4>
                     <span className="text-xs font-mono tabular-nums text-ink-muted">
@@ -446,7 +444,7 @@ export function CommuteOptimizer({
 
                   <MechanismDisclosure explanation={alt.whyMechanism} />
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         </section>

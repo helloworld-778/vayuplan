@@ -101,13 +101,14 @@ describe("TelemetryHero Component", () => {
     expect(screen.getByLabelText("Air quality telemetry placeholder")).toBeInTheDocument();
   });
 
-  it("exposes location as an h1 heading landmark and mounts category-reactive obsidian atmosphere", () => {
+  it("exposes location as a sub-heading landmark (h2) under workspace h1 and mounts category-reactive obsidian atmosphere", () => {
     const { container } = render(
       <TelemetryHero snapshot={mockSnapshot} isLoading={false} onRefresh={vi.fn()} />
     );
 
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { level: 1, name: /New Delhi, Delhi/i })
+      screen.getByRole("heading", { level: 2, name: /New Delhi, Delhi/i })
     ).toBeInTheDocument();
 
     const atmosphere = container.querySelector('[data-atmosphere-variant="obsidian"]');

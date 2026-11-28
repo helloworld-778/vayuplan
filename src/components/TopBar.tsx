@@ -25,6 +25,9 @@ interface TopBarProps {
   isLoading: boolean;
   activePresetCategory?: NaqiCategory | null;
   isPresetReady?: boolean;
+  onOpenLocationModal?: () => void;
+  citiesButtonRef?: React.RefObject<HTMLButtonElement | null>;
+  onHeaderHeightChange?: (height: number) => void;
 }
 
 export function TopBar({
@@ -35,6 +38,9 @@ export function TopBar({
   isLoading,
   activePresetCategory = null,
   isPresetReady = false,
+  onOpenLocationModal,
+  citiesButtonRef,
+  onHeaderHeightChange,
 }: TopBarProps) {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<ResolvedLocation[]>([]);
@@ -43,22 +49,55 @@ export function TopBar({
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
-  const [isChooserOpen, setIsChooserOpen] = useState(false);
+  const [internalChooserOpen, setInternalChooserOpen] = useState(false);
 
+  const headerRef = useRef<HTMLElement>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
+  const internalCitiesRef = useRef<HTMLButtonElement>(null);
   const presets = Object.values(EVALUATOR_PRESETS);
+
+  const openModal = () => {
+    if (onOpenLocationModal) {
+      onOpenLocationModal();
+    } else {
+      setInternalChooserOpen(true);
+    }
+  };
+
+  // Observe TopBar rendered height so sticky Copilot rail never collides across 1024-1366px wraps
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el || !onHeaderHeightChange) return;
+
+    const notify = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.height > 0) {
+        onHeaderHeightChange(Math.ceil(rect.height));
+      }
+    };
+
+    notify();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(notify);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [onHeaderHeightChange]);
 
   // Global Ctrl+K / Cmd+K shortcut
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setIsChooserOpen(true);
+        if (onOpenLocationModal) {
+          onOpenLocationModal();
+        } else {
+          setInternalChooserOpen(true);
+        }
       }
     };
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, []);
+  }, [onOpenLocationModal]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -187,7 +226,10 @@ export function TopBar({
       : undefined;
 
   return (
-    <header className="sm:sticky sm:top-0 z-40 border-b border-subtle bg-surface">
+    <header
+      ref={headerRef}
+      className="sm:sticky sm:top-0 z-40 border-b border-subtle bg-surface"
+    >
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2.5 flex flex-wrap items-center justify-between gap-3">
         {/* Left: Brand Link Back to Overview / */}
         <div className="flex items-center gap-3 shrink-0">
@@ -247,7 +289,7 @@ export function TopBar({
                 id="location-results"
                 role="listbox"
                 aria-label="Indian city search results"
-                className="absolute left-0 right-0 top-full mt-1.5 bg-surface border border-control rounded-lg elevation-3 overflow-hidden z-50 max-h-64 overflow-y-auto"
+                className="absolute left-0 right-0 top-full mt-1.5 bg-surface border border-control rounded-lg elevation-3 overflow-hidden z-50 max-h-64 overflow-y-auto vayu-scroll"
               >
                 {suggestions.map((loc, idx) => (
                   <li
@@ -390,9 +432,10 @@ export function TopBar({
 
           {/* Choose City Modal Trigger */}
           <motion.button
+            ref={citiesButtonRef ?? internalCitiesRef}
             whileTap={{ scale: 0.98 }}
             type="button"
-            onClick={() => setIsChooserOpen(true)}
+            onClick={openModal}
             aria-label="Open location selector dialog (Ctrl+K)"
             title="Choose city (Ctrl+K)"
             className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-control bg-surface hover:border-accent text-ink hover:text-accent text-xs font-semibold transition-colors shrink-0"
@@ -406,12 +449,16 @@ export function TopBar({
         </div>
       </div>
 
-      <LocationChooserModal
-        isOpen={isChooserOpen}
-        onClose={() => setIsChooserOpen(false)}
-        onSelectLocation={onSelectLocation}
-        currentLocation={currentLocation}
-      />
+      {/* Standalone fallback when TopBar is mounted outside assistant/page.tsx */}
+      {!onOpenLocationModal && (
+        <LocationChooserModal
+          isOpen={internalChooserOpen}
+          onClose={() => setInternalChooserOpen(false)}
+          onSelectLocation={onSelectLocation}
+          currentLocation={currentLocation}
+          restoreFocusRef={internalCitiesRef}
+        />
+      )}
 
       {geoError && (
         <div
