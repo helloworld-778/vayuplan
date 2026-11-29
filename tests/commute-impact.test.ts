@@ -3,7 +3,6 @@ import {
   analyzeCommuteImpact,
   MICROENVIRONMENT_FACTORS,
   VENTILATION_RATES,
-  EMISSIONS_PER_KM,
   MASK_PENETRATION_FACTORS,
 } from "@/lib/calculators/commute-impact";
 import { HouseholdProfile } from "@/types/air-quality";

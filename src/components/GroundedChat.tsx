@@ -7,27 +7,18 @@ import {
   FallbackReason,
   HouseholdProfile,
 } from "@/types/air-quality";
+import { fetchJsonSafe } from "@/lib/http/fetch-json";
 import {
-  Send,
-  Sparkles,
-  Cpu,
-  Tag,
-  X,
-  RotateCcw,
-  Trash2,
-} from "lucide-react";
+  ChatMessage,
+  ChatMessageItem,
+  TypingDotsIndicator,
+} from "@/components/chat/ChatMessageItem";
+import { Send, Sparkles, X, RotateCcw, Trash2 } from "lucide-react";
 
-export interface ChatMessage {
-  id: string;
-  sender: "user" | "assistant";
-  text: string;
-  mode?: "ai" | "deterministic_fallback";
-  fallbackReason?: FallbackReason;
-  citedMetrics?: string[];
-  timestamp: string;
-}
+export type { ChatMessage };
 
-interface GroundedChatProps {
+/** Props for the grounded Gemini AI Copilot panel and mobile drawer. */
+export interface GroundedChatProps {
   snapshot: AirQualitySnapshot;
   profile: HouseholdProfile;
   messages?: ChatMessage[];
@@ -38,122 +29,10 @@ interface GroundedChatProps {
   style?: React.CSSProperties;
 }
 
-function formatInlineBold(text: string): React.ReactNode[] {
-  const parts = text.split(/(\*\*.*?\*\*)/g);
-  return parts.map((part, i) => {
-    if (part.startsWith("**") && part.endsWith("**") && part.length >= 4) {
-      return (
-        <strong key={i} className="font-semibold text-ink">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-    return part;
-  });
-}
-
-function FormattedMessageText({ text }: { text: string }) {
-  const lines = text.split("\n");
-  const elements: React.ReactNode[] = [];
-  let currentList: React.ReactNode[] = [];
-
-  const flushList = () => {
-    if (currentList.length > 0) {
-      elements.push(
-        <ul
-          key={`ul-${elements.length}`}
-          className="space-y-1 my-1.5 pl-4 list-disc list-outside text-ink-secondary marker:text-accent"
-        >
-          {currentList}
-        </ul>
-      );
-      currentList = [];
-    }
-  };
-
-  lines.forEach((rawLine, idx) => {
-    const line = rawLine.trim();
-    if (!line) {
-      flushList();
-      return;
-    }
-
-    if (line.startsWith("- ") || line.startsWith("* ")) {
-      const itemContent = line.slice(2);
-      currentList.push(
-        <li key={`li-${idx}`} className="text-xs sm:text-sm leading-relaxed">
-          {formatInlineBold(itemContent)}
-        </li>
-      );
-    } else {
-      flushList();
-      elements.push(
-        <p
-          key={`p-${idx}`}
-          className="text-xs sm:text-sm leading-relaxed text-ink-secondary"
-        >
-          {formatInlineBold(line)}
-        </p>
-      );
-    }
-  });
-
-  flushList();
-  return <div className="space-y-1.5">{elements}</div>;
-}
-
-function TypingDotsIndicator({
-  shouldReduceMotion,
-}: {
-  shouldReduceMotion: boolean | null;
-}) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="rounded-lg border border-subtle bg-canvas px-3.5 py-3 space-y-2 overflow-hidden"
-    >
-      <div className="flex items-center gap-2.5 text-xs text-ink-secondary">
-        <span className="inline-flex items-center gap-1" aria-hidden="true">
-          {[0, 1, 2].map((idx) => (
-            <motion.span
-              key={idx}
-              animate={
-                shouldReduceMotion
-                  ? undefined
-                  : { y: [0, -3, 0], opacity: [0.45, 1, 0.45] }
-              }
-              transition={
-                shouldReduceMotion
-                  ? undefined
-                  : {
-                      duration: 0.9,
-                      repeat: Infinity,
-                      delay: idx * 0.16,
-                      ease: "easeInOut",
-                    }
-              }
-              className="w-1.5 h-1.5 rounded-full bg-accent"
-            />
-          ))}
-        </span>
-        <span className="font-medium text-ink">Clearing the haze...</span>
-      </div>
-
-      <div
-        aria-hidden="true"
-        className="relative h-1 w-full rounded-full bg-subtle overflow-hidden"
-      >
-        <div
-          className={`absolute inset-y-0 left-0 w-1/2 rounded-full bg-accent/45 ${
-            shouldReduceMotion ? "" : "vayu-shimmer-bar"
-          }`}
-        />
-      </div>
-    </motion.div>
-  );
-}
-
+/**
+ * Interactive Q&A copilot anchored against live air-quality telemetry and
+ * Stage 2 microenvironment calculations, with automatic deterministic fallback.
+ */
 export function GroundedChat({
   snapshot,
   profile,
@@ -169,9 +48,7 @@ export function GroundedChat({
   const [internalMessages, setInternalMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [lastFailedQuestion, setLastFailedQuestion] = useState<string | null>(
-    null
-  );
+  const [lastFailedQuestion, setLastFailedQuestion] = useState<string | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const threadEndRef = useRef<HTMLDivElement>(null);
@@ -221,10 +98,7 @@ export function GroundedChat({
     "What common indoor air pollution myth should I avoid?",
   ];
 
-  const handleSubmit = async (
-    textToSend: string,
-    opts?: { isRetry?: boolean }
-  ) => {
+  const handleSubmit = async (textToSend: string, opts?: { isRetry?: boolean }) => {
     const trimmed = textToSend.trim();
     if (!trimmed || isLoading) return;
 
@@ -248,22 +122,21 @@ export function GroundedChat({
     setIsLoading(true);
 
     try {
-      const res = await fetch("/api/assistant/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          question: trimmed,
-          snapshot,
-          profile,
-        }),
-      });
+      const data = await fetchJsonSafe<{
+        answer: string;
+        mode?: "ai" | "deterministic_fallback";
+        fallbackReason?: FallbackReason;
+        citedMetrics?: string[];
+      }>(
+        "/api/assistant/chat",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: trimmed, snapshot, profile }),
+        },
+        "Failed to receive answer."
+      );
 
-      if (!res.ok) {
-        const errJson = await res.json();
-        throw new Error(errJson.error || "Failed to receive answer.");
-      }
-
-      const data = await res.json();
       const botMsg: ChatMessage = {
         id: `a-${Date.now()}`,
         sender: "assistant",
@@ -294,7 +167,7 @@ export function GroundedChat({
       style={style}
       className={`bg-surface border border-subtle rounded-xl elevation-2 overflow-hidden flex flex-col min-h-[380px] lg:min-h-0 ${className}`}
     >
-      {/* Quiet Frameless Editorial Copilot Header */}
+      {/* Header */}
       <div className="px-5 py-3.5 bg-surface border-b border-subtle flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <Sparkles className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
@@ -302,9 +175,7 @@ export function GroundedChat({
             <h2 className="font-display text-base font-semibold tracking-tight text-balance text-ink">
               Ask VayuPlan
             </h2>
-            <p className="text-xs text-ink-muted truncate">
-              Grounded AI Copilot
-            </p>
+            <p className="text-xs text-ink-muted truncate">Grounded AI Copilot</p>
           </div>
         </div>
 
@@ -345,7 +216,7 @@ export function GroundedChat({
         </div>
       </div>
 
-      {/* Frameless Canvas Stream */}
+      {/* Canvas Stream */}
       <div className="flex-1 p-4 sm:p-5 space-y-5 overflow-y-auto overscroll-contain bg-surface vayu-scroll">
         {messages.length === 0 ? (
           <div className="space-y-4 py-1">
@@ -354,8 +225,8 @@ export function GroundedChat({
                 Live Telemetry Advisor Ready
               </p>
               <p className="mt-1 text-xs text-ink-secondary leading-relaxed">
-                Ask about your schedule, transit exposure, masks, or home ventilation in{" "}
-                {city}. Answers cite live CPCB telemetry and microenvironment math directly.
+                Ask about your schedule, transit exposure, masks, or home ventilation in {city}.
+                Answers cite live CPCB telemetry and microenvironment math directly.
               </p>
             </div>
 
@@ -375,114 +246,24 @@ export function GroundedChat({
                     className="py-2 px-3 min-h-[44px] text-xs text-ink bg-canvas border border-control hover:border-accent hover:bg-accent-wash rounded-lg transition-all duration-150 text-left leading-snug flex items-center justify-between gap-2"
                   >
                     <span className="line-clamp-2">&ldquo;{q}&rdquo;</span>
-                    <Sparkles className="w-3 h-3 text-accent shrink-0 opacity-70" aria-hidden="true" />
+                    <Sparkles
+                      className="w-3 h-3 text-accent shrink-0 opacity-70"
+                      aria-hidden="true"
+                    />
                   </motion.button>
                 ))}
               </div>
             </div>
           </div>
         ) : (
-          <div
-            role="log"
-            aria-live="polite"
-            aria-relevant="additions"
-            className="space-y-5"
-          >
+          <div role="log" aria-live="polite" aria-relevant="additions" className="space-y-5">
             <AnimatePresence initial={false}>
               {messages.map((m) => (
-                <motion.div
+                <ChatMessageItem
                   key={m.id}
-                  initial={
-                    m.sender === "assistant" && !shouldReduceMotion
-                      ? { opacity: 0, y: 8, filter: "blur(8px)" }
-                      : { opacity: 0, y: 8 }
-                  }
-                  animate={
-                    m.sender === "assistant" && !shouldReduceMotion
-                      ? { opacity: 1, y: 0, filter: "blur(0px)" }
-                      : { opacity: 1, y: 0 }
-                  }
-                  transition={
-                    m.sender === "assistant" && !shouldReduceMotion
-                      ? { duration: 0.52, ease: [0.16, 1, 0.3, 1] }
-                      : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }
-                  }
-                  className={`flex flex-col ${
-                    m.sender === "user" ? "items-end" : "items-start"
-                  }`}
-                >
-                  {m.sender === "user" ? (
-                    <div className="max-w-[88%] rounded-2xl rounded-br-sm bg-obsidian text-ink-on-dark px-4 py-2.5 text-sm leading-relaxed break-words selection:bg-accent-on-dark selection:text-obsidian">
-                      {m.text}
-                    </div>
-                  ) : (
-                    <article className="w-full pb-5 border-b border-subtle last:border-b-0 space-y-2.5 text-ink">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        {m.mode === "ai" ? (
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-accent">
-                            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Gemini AI</span>
-                          </span>
-                        ) : (
-                          <span
-                            className="inline-flex items-center gap-1.5 font-semibold text-ink-secondary"
-                            title={
-                              m.fallbackReason
-                                ? `Computed via Stage 2 physics (${m.fallbackReason})`
-                                : "Computed via Stage 2 microenvironment physics"
-                            }
-                            data-fallback-reason={m.fallbackReason}
-                          >
-                            <Cpu className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Deterministic Physics Fallback</span>
-                            <span className="sr-only">
-                              {" "}
-                              — Rule-based backup answer while live Gemini AI is unavailable.
-                            </span>
-                          </span>
-                        )}
-
-                        <span className="text-xs font-mono tabular-nums text-ink-muted ml-auto">
-                          {m.timestamp}
-                        </span>
-                      </div>
-
-                      <div className="text-sm leading-relaxed text-ink break-words">
-                        <FormattedMessageText text={m.text} />
-                      </div>
-
-                      {m.citedMetrics && m.citedMetrics.length > 0 && (
-                        <div className="pt-2 space-y-1.5">
-                          <span className="text-xs font-semibold text-ink-muted flex items-center gap-1">
-                            <Tag className="w-3 h-3" aria-hidden="true" />
-                            <span>Cited Live Metrics</span>
-                          </span>
-                          <div className="flex flex-wrap gap-1.5">
-                            {m.citedMetrics.map((metric, i) => (
-                              <motion.span
-                                key={i}
-                                initial={
-                                  shouldReduceMotion
-                                    ? false
-                                    : { opacity: 0, y: 4 }
-                                }
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={
-                                  shouldReduceMotion
-                                    ? { duration: 0 }
-                                    : { duration: 0.25, delay: 0.1 + i * 0.05 }
-                                }
-                                className="text-xs font-mono tabular-nums px-2 py-0.5 rounded bg-subtle text-ink border border-subtle"
-                              >
-                                {metric}
-                              </motion.span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </article>
-                  )}
-                </motion.div>
+                  message={m}
+                  shouldReduceMotion={shouldReduceMotion}
+                />
               ))}
             </AnimatePresence>
           </div>
@@ -499,9 +280,7 @@ export function GroundedChat({
             {lastFailedQuestion && (
               <button
                 type="button"
-                onClick={() =>
-                  handleSubmit(lastFailedQuestion, { isRetry: true })
-                }
+                onClick={() => handleSubmit(lastFailedQuestion, { isRetry: true })}
                 className="inline-flex items-center gap-1 px-3 min-h-[44px] rounded-lg bg-surface border border-danger font-semibold text-danger shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
@@ -514,7 +293,7 @@ export function GroundedChat({
         <div ref={threadEndRef} />
       </div>
 
-      {/* Auto-Expanding Textarea Composer */}
+      {/* Composer */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -554,9 +333,7 @@ export function GroundedChat({
 
         <div className="flex justify-between items-center text-xs text-ink-muted mt-1.5 px-1">
           <span>Enter to send · Shift+Enter for new line</span>
-          <span className="font-mono tabular-nums">
-            {question.length} / 400
-          </span>
+          <span className="font-mono tabular-nums">{question.length} / 400</span>
         </div>
       </form>
     </div>

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { MemoryCache } from "@/lib/security/cache";
-import { SlidingWindowRateLimiter, checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
+import { SlidingWindowRateLimiter, getClientIp } from "@/lib/security/rate-limit";
 import { sanitizeString } from "@/lib/security/sanitize";
 
 describe("Security & Caching Layer", () => {

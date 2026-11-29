@@ -1,54 +1,15 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
 import { motion } from "framer-motion";
 import { NaqiCategory } from "@/types/air-quality";
 import { getNaqiTheme } from "@/lib/aqi/theme";
+import { useAnimatedNumber } from "@/hooks/useAnimatedNumber";
 
 interface RadialNaqiGaugeProps {
   naqi: number;
   category: NaqiCategory;
   size?: "md" | "lg";
-}
-
-function useAnimatedNumber(target: number): number {
-  const [displayed, setDisplayed] = useState<number>(target);
-  const displayedRef = useRef<number>(target);
-
-  useEffect(() => {
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-    if (prefersReduced || displayedRef.current === target) {
-      displayedRef.current = target;
-      setDisplayed(target);
-      return;
-    }
-
-    const startVal = displayedRef.current;
-    let startTime: number | null = null;
-    const duration = 420;
-    let rafId = 0;
-
-    const tick = (now: number) => {
-      if (startTime === null) startTime = now;
-      const elapsed = Math.max(0, now - startTime);
-      const t = Math.min(1, elapsed / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      const nextVal = Math.round(startVal + (target - startVal) * eased);
-      displayedRef.current = nextVal;
-      setDisplayed(nextVal);
-      if (t < 1) {
-        rafId = requestAnimationFrame(tick);
-      }
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [target]);
-
-  return displayed;
 }
 
 function polarToCartesian(

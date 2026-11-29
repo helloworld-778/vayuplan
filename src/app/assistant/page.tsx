@@ -1,447 +1,72 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import React, { useCallback, useRef, useState, Suspense } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  AirQualitySnapshot,
-  AssistantPlanResponse,
-  HouseholdProfile,
-  ResolvedLocation,
-} from "@/types/air-quality";
-import { ComputedAnalytics } from "@/lib/ai/types";
-import { EVALUATOR_PRESETS, EvaluatorPreset } from "@/lib/presets";
 import { TopBar } from "@/components/TopBar";
 import { AtmosphericLayer } from "@/components/AtmosphericLayer";
 import { TelemetryHero } from "@/components/TelemetryHero";
-import {
-  TodaysSmartBrief,
-  AnalyticalTabKey,
-} from "@/components/TodaysSmartBrief";
+import { TodaysSmartBrief } from "@/components/TodaysSmartBrief";
 import { HouseholdProfiler } from "@/components/HouseholdProfiler";
 import { WorkspaceTabs } from "@/components/WorkspaceTabs";
-import { GroundedChat, ChatMessage } from "@/components/GroundedChat";
+import { GroundedChat } from "@/components/GroundedChat";
 import { LocationChooserModal } from "@/components/LocationChooserModal";
+import { useAssistantWorkspace } from "@/hooks/useAssistantWorkspace";
+import { useDialogFocusTrap } from "@/hooks/useDialogFocusTrap";
 import { AlertCircle, RefreshCw, Sparkles } from "lucide-react";
 
-const STORAGE_KEY_LOCATION = "vayuplan_location";
-const STORAGE_KEY_PROFILE = "vayuplan_profile";
-
 function AssistantWorkspaceContent() {
-  const searchParams = useSearchParams();
-  const defaultPreset = EVALUATOR_PRESETS["delhi-commuter"];
+  const {
+    location,
+    profile,
+    activePresetId,
+    snapshot,
+    plan,
+    analytics,
+    activeTab,
+    setActiveTab,
+    chatMessages,
+    setChatMessages,
+    copilotPrefill,
+    isTelemetryLoading,
+    isPlanLoading,
+    errorMessage,
+    planError,
+    liveAnnouncement,
+    isCityFullyReady,
+    tabsSectionRef,
+    loadTelemetry,
+    handleSelectLocation,
+    handleSelectPreset,
+    handleChangeProfile,
+    handleApplyPlan,
+    handleRetryPlan,
+    handleJumpToTab,
+    handleAskCopilot,
+  } = useAssistantWorkspace();
 
-  const [location, setLocation] = useState<ResolvedLocation>(
-    defaultPreset.location
-  );
-  const [profile, setProfile] = useState<HouseholdProfile>(
-    defaultPreset.profile
-  );
-  const [activePresetId, setActivePresetId] = useState<string | null>(
-    "delhi-commuter"
-  );
-
-  const [snapshot, setSnapshot] = useState<AirQualitySnapshot | null>(null);
-  const [plan, setPlan] = useState<AssistantPlanResponse | null>(null);
-  const [analytics, setAnalytics] = useState<ComputedAnalytics | null>(null);
-
-  const [activeTab, setActiveTab] = useState<AnalyticalTabKey>("routine");
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [copilotPrefill, setCopilotPrefill] = useState<{
-    text: string;
-    seq: number;
-  } | null>(null);
   const [isMobileCopilotOpen, setIsMobileCopilotOpen] = useState(false);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
 
-  const [isTelemetryLoading, setIsTelemetryLoading] = useState(true);
-  const [isPlanLoading, setIsPlanLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [planError, setPlanError] = useState<string | null>(null);
-  const [liveAnnouncement, setLiveAnnouncement] = useState("");
-
   const workspaceShellRef = useRef<HTMLDivElement>(null);
-  const activeTelemetryAbortRef = useRef<AbortController | null>(null);
-  const activePlanAbortRef = useRef<AbortController | null>(null);
-  const tabsSectionRef = useRef<HTMLDivElement>(null);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
-  const mobileDialogRef = useRef<HTMLDivElement>(null);
   const citiesButtonRef = useRef<HTMLButtonElement>(null);
+
+  const handleCloseMobileCopilot = useCallback(() => {
+    setIsMobileCopilotOpen(false);
+  }, []);
+
+  const { dialogRef: mobileDialogRef, handleClose: closeMobileDrawerWithFocus } =
+    useDialogFocusTrap({
+      isOpen: isMobileCopilotOpen && Boolean(snapshot),
+      onClose: handleCloseMobileCopilot,
+      initialFocusSelector: 'textarea[aria-label="Ask VayuPlan a question"], input[type="text"]',
+      fallbackFocusDialog: true,
+      restoreFocusRef: mobileTriggerRef,
+    });
 
   const handleTopBarHeightChange = useCallback((height: number) => {
     workspaceShellRef.current?.style.setProperty("--topbar-offset", `${height}px`);
   }, []);
-
-  useEffect(() => {
-    return () => {
-      activeTelemetryAbortRef.current?.abort();
-      activePlanAbortRef.current?.abort();
-    };
-  }, []);
-
-  // Accessible mobile Copilot dialog: body scroll lock, initial focus, Tab trap & Escape restore
-  useEffect(() => {
-    if (!isMobileCopilotOpen) return;
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const focusTimer = setTimeout(() => {
-      const dialog = mobileDialogRef.current;
-      if (!dialog) return;
-      const composer = dialog.querySelector<HTMLElement>(
-        'textarea[aria-label="Ask VayuPlan a question"], input[type="text"]'
-      );
-      if (composer) {
-        composer.focus();
-      } else {
-        dialog.focus();
-      }
-    }, 50);
-
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setIsMobileCopilotOpen(false);
-        setTimeout(() => mobileTriggerRef.current?.focus(), 0);
-        return;
-      }
-
-      if (e.key === "Tab" && mobileDialogRef.current) {
-        const focusables = mobileDialogRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        );
-        if (focusables.length === 0) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKey);
-    return () => {
-      clearTimeout(focusTimer);
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", handleKey);
-    };
-  }, [isMobileCopilotOpen]);
-
-  const loadTelemetry = useCallback(async (loc: ResolvedLocation) => {
-    if (activeTelemetryAbortRef.current) {
-      activeTelemetryAbortRef.current.abort();
-    }
-    const controller = new AbortController();
-    activeTelemetryAbortRef.current = controller;
-
-    setIsTelemetryLoading(true);
-    setErrorMessage(null);
-    setPlanError(null);
-    setLiveAnnouncement(
-      `Fetching live air quality telemetry for ${loc.name}...`
-    );
-
-    try {
-      const res = await fetch(
-        `/api/air-quality?lat=${loc.lat}&lon=${loc.lon}&name=${encodeURIComponent(
-          loc.name
-        )}&state=${encodeURIComponent(loc.state)}`,
-        { signal: controller.signal }
-      );
-
-      if (!res.ok) {
-        const errData = await res.json();
-        throw new Error(errData.error || "Failed to retrieve telemetry.");
-      }
-
-      const data: AirQualitySnapshot = await res.json();
-      setSnapshot(data);
-      setLiveAnnouncement(
-        `Live air quality loaded for ${loc.name}. NAQI is ${data.naqi}, category ${data.category}.`
-      );
-      return data;
-    } catch (err) {
-      if ((err as Error).name === "AbortError") {
-        return null;
-      }
-      const msg =
-        (err as Error).message || "Atmospheric telemetry service unreachable.";
-      setErrorMessage(msg);
-      setLiveAnnouncement(`Error: ${msg}`);
-      return null;
-    } finally {
-      if (activeTelemetryAbortRef.current === controller) {
-        setIsTelemetryLoading(false);
-      }
-    }
-  }, []);
-
-  const loadPlan = useCallback(
-    async (curSnapshot: AirQualitySnapshot, curProfile: HouseholdProfile) => {
-      if (activePlanAbortRef.current) {
-        activePlanAbortRef.current.abort();
-      }
-      const controller = new AbortController();
-      activePlanAbortRef.current = controller;
-
-      setIsPlanLoading(true);
-      setPlanError(null);
-      setLiveAnnouncement(
-        "Updating personalized plan and environmental calculations..."
-      );
-
-      try {
-        const res = await fetch("/api/assistant/plan", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            snapshot: curSnapshot,
-            profile: curProfile,
-          }),
-          signal: controller.signal,
-        });
-
-        if (!res.ok) {
-          const errData = await res.json();
-          throw new Error(
-            errData.error || "Plan generation encountered an issue."
-          );
-        }
-
-        const data = await res.json();
-        setPlan(data.plan);
-        setAnalytics(data.analytics);
-        setPlanError(null);
-        setLiveAnnouncement("Personalized air quality plan updated.");
-      } catch (err) {
-        if ((err as Error).name === "AbortError") {
-          return;
-        }
-        const msg =
-          (err as Error).message || "Unable to synthesize household plan.";
-        setPlanError(msg);
-        setLiveAnnouncement(`Plan update issue: ${msg}`);
-      } finally {
-        if (activePlanAbortRef.current === controller) {
-          setIsPlanLoading(false);
-        }
-      }
-    },
-    []
-  );
-
-  const searchParamsKey = searchParams.toString();
-
-  // Hydrate initial location/profile from URL query params or localStorage
-  useEffect(() => {
-    const params = new URLSearchParams(searchParamsKey);
-    const presetParam = params.get("preset");
-    const latParam = params.get("lat");
-    const lonParam = params.get("lon");
-    const nameParam = params.get("name");
-    const stateParam = params.get("state");
-
-    let initialLoc = defaultPreset.location;
-    let initialProf = defaultPreset.profile;
-
-    try {
-      if (presetParam && presetParam in EVALUATOR_PRESETS) {
-        const matched = EVALUATOR_PRESETS[presetParam];
-        initialLoc = matched.location;
-        initialProf = matched.profile;
-        setLocation(initialLoc);
-        setProfile(initialProf);
-        setActivePresetId(matched.id);
-
-        try {
-          localStorage.setItem(STORAGE_KEY_LOCATION, JSON.stringify(initialLoc));
-          localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(initialProf));
-        } catch {
-          // Ignore storage quota issues
-        }
-      } else if (latParam && lonParam && nameParam && nameParam.trim()) {
-        const parsedLat = parseFloat(latParam);
-        const parsedLon = parseFloat(lonParam);
-        if (isFinite(parsedLat) && isFinite(parsedLon)) {
-          initialLoc = {
-            name: nameParam.trim(),
-            state: stateParam?.trim() || "India",
-            country: "India",
-            lat: parsedLat,
-            lon: parsedLon,
-          };
-          setLocation(initialLoc);
-          setActivePresetId(null);
-
-          const savedProf = localStorage.getItem(STORAGE_KEY_PROFILE);
-          if (savedProf) {
-            const parsedProf = JSON.parse(savedProf);
-            if (parsedProf.persona && parsedProf.currentCommuteMode) {
-              initialProf = parsedProf;
-              setProfile(parsedProf);
-            }
-          }
-        }
-      } else {
-        const savedLoc = localStorage.getItem(STORAGE_KEY_LOCATION);
-        const savedProf = localStorage.getItem(STORAGE_KEY_PROFILE);
-
-        if (savedLoc) {
-          const parsed = JSON.parse(savedLoc);
-          if (parsed.lat && parsed.lon && parsed.name) {
-            initialLoc = parsed;
-            setLocation(parsed);
-            const matched = Object.values(EVALUATOR_PRESETS).find(
-              (p) =>
-                p.location.name.toLowerCase() === parsed.name.toLowerCase() ||
-                (Math.abs(p.location.lat - parsed.lat) < 0.05 &&
-                  Math.abs(p.location.lon - parsed.lon) < 0.05)
-            );
-            setActivePresetId(matched ? matched.id : null);
-          } else {
-            setActivePresetId("delhi-commuter");
-          }
-        } else {
-          setActivePresetId("delhi-commuter");
-        }
-
-        if (savedProf) {
-          const parsed = JSON.parse(savedProf);
-          if (parsed.persona && parsed.currentCommuteMode) {
-            initialProf = parsed;
-            setProfile(parsed);
-          }
-        }
-      }
-    } catch {
-      setActivePresetId("delhi-commuter");
-    }
-
-    loadTelemetry(initialLoc).then((snap) => {
-      if (snap) {
-        loadPlan(snap, initialProf);
-      }
-    });
-  }, [
-    searchParamsKey,
-    loadTelemetry,
-    loadPlan,
-    defaultPreset.location,
-    defaultPreset.profile,
-  ]);
-
-  const handleSelectLocation = async (newLoc: ResolvedLocation) => {
-    setLocation(newLoc);
-    const matched = Object.values(EVALUATOR_PRESETS).find(
-      (p) =>
-        p.location.name.toLowerCase() === newLoc.name.toLowerCase() ||
-        (Math.abs(p.location.lat - newLoc.lat) < 0.05 &&
-          Math.abs(p.location.lon - newLoc.lon) < 0.05)
-    );
-    setActivePresetId(matched ? matched.id : null);
-    setChatMessages([]);
-    setPlan(null);
-    setAnalytics(null);
-    setPlanError(null);
-    try {
-      localStorage.setItem(STORAGE_KEY_LOCATION, JSON.stringify(newLoc));
-    } catch {
-      // Ignore quota error
-    }
-
-    const snap = await loadTelemetry(newLoc);
-    if (snap) {
-      loadPlan(snap, profile);
-    }
-  };
-
-  const handleSelectPreset = async (preset: EvaluatorPreset) => {
-    setLocation(preset.location);
-    setProfile(preset.profile);
-    setActivePresetId(preset.id);
-    setChatMessages([]);
-    setPlan(null);
-    setAnalytics(null);
-    setPlanError(null);
-
-    try {
-      localStorage.setItem(
-        STORAGE_KEY_LOCATION,
-        JSON.stringify(preset.location)
-      );
-      localStorage.setItem(
-        STORAGE_KEY_PROFILE,
-        JSON.stringify(preset.profile)
-      );
-    } catch {
-      // Ignore quota error
-    }
-
-    const snap = await loadTelemetry(preset.location);
-    if (snap) {
-      loadPlan(snap, preset.profile);
-    }
-  };
-
-  const handleChangeProfile = (updatedProfile: HouseholdProfile) => {
-    setProfile(updatedProfile);
-    setActivePresetId(null);
-    try {
-      localStorage.setItem(
-        STORAGE_KEY_PROFILE,
-        JSON.stringify(updatedProfile)
-      );
-    } catch {
-      // Ignore quota error
-    }
-  };
-
-  const handleApplyPlan = (nextProfile?: HouseholdProfile) => {
-    const targetProfile = nextProfile ?? profile;
-    if (snapshot) {
-      loadPlan(snapshot, targetProfile);
-    }
-  };
-
-  const handleRetryPlan = () => {
-    if (snapshot) {
-      loadPlan(snapshot, profile);
-    }
-  };
-
-  const handleJumpToTab = (tab: AnalyticalTabKey) => {
-    setActiveTab(tab);
-    if (typeof tabsSectionRef.current?.scrollIntoView === "function") {
-      const prefersReduced =
-        typeof window !== "undefined" &&
-        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      tabsSectionRef.current.scrollIntoView({
-        behavior: prefersReduced ? "auto" : "smooth",
-        block: "nearest",
-      });
-    }
-  };
-
-  const handleAskCopilot = (prompt: string) => {
-    setCopilotPrefill((prev) => ({
-      text: prompt,
-      seq: (prev?.seq ?? 0) + 1,
-    }));
-    if (typeof window !== "undefined" && window.innerWidth < 1024) {
-      setIsMobileCopilotOpen(true);
-    }
-  };
-
-  const isCityFullyReady =
-    !isTelemetryLoading &&
-    !isPlanLoading &&
-    snapshot !== null &&
-    plan !== null &&
-    analytics !== null;
 
   const isBackgroundIsolated = isMobileCopilotOpen || isLocationModalOpen;
 
@@ -549,7 +174,9 @@ function AssistantWorkspaceContent() {
                   planError={planError}
                   onRetryPlan={handleRetryPlan}
                   onJumpToTab={handleJumpToTab}
-                  onAskCopilot={handleAskCopilot}
+                  onAskCopilot={(prompt) =>
+                    handleAskCopilot(prompt, () => setIsMobileCopilotOpen(true))
+                  }
                 />
               ) : (
                 <div className="bg-surface border border-subtle rounded-xl p-6 elevation-1 animate-pulse space-y-4">
@@ -672,8 +299,7 @@ function AssistantWorkspaceContent() {
             transition={{ duration: 0.18 }}
             onClick={(e) => {
               if (e.target === e.currentTarget) {
-                setIsMobileCopilotOpen(false);
-                setTimeout(() => mobileTriggerRef.current?.focus(), 0);
+                closeMobileDrawerWithFocus();
               }
             }}
             className="lg:hidden fixed inset-0 z-50 bg-obsidian/55 flex items-end justify-center overscroll-contain"
@@ -696,10 +322,7 @@ function AssistantWorkspaceContent() {
                 messages={chatMessages}
                 onMessagesChange={setChatMessages}
                 prefillRequest={copilotPrefill}
-                onCloseDrawer={() => {
-                  setIsMobileCopilotOpen(false);
-                  setTimeout(() => mobileTriggerRef.current?.focus(), 0);
-                }}
+                onCloseDrawer={closeMobileDrawerWithFocus}
                 className="h-full rounded-none border-0 rounded-t-2xl"
               />
             </motion.div>
@@ -710,6 +333,10 @@ function AssistantWorkspaceContent() {
   );
 }
 
+/**
+ * Primary `/assistant` client workspace wrapping content in a Suspense boundary
+ * for `useSearchParams` hydration.
+ */
 export default function AssistantPage() {
   return (
     <Suspense

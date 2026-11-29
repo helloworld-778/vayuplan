@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
@@ -13,81 +13,13 @@ import {
   Building2,
 } from "lucide-react";
 import { ResolvedLocation } from "@/types/air-quality";
+import { CURATED_CITIES, useLocationSearch } from "@/hooks/useLocationSearch";
+import { useDialogFocusTrap } from "@/hooks/useDialogFocusTrap";
 
-export const CURATED_CITIES: ResolvedLocation[] = [
-  {
-    name: "Delhi",
-    state: "Delhi",
-    country: "India",
-    lat: 28.6139,
-    lon: 77.209,
-  },
-  {
-    name: "Mumbai",
-    state: "Maharashtra",
-    country: "India",
-    lat: 19.076,
-    lon: 72.8777,
-  },
-  {
-    name: "Kolkata",
-    state: "West Bengal",
-    country: "India",
-    lat: 22.5726,
-    lon: 88.3639,
-  },
-  {
-    name: "Bengaluru",
-    state: "Karnataka",
-    country: "India",
-    lat: 12.9716,
-    lon: 77.5946,
-  },
-  {
-    name: "Jaipur",
-    state: "Rajasthan",
-    country: "India",
-    lat: 26.9124,
-    lon: 75.7873,
-  },
-  {
-    name: "Lucknow",
-    state: "Uttar Pradesh",
-    country: "India",
-    lat: 26.8467,
-    lon: 80.9462,
-  },
-  {
-    name: "Patna",
-    state: "Bihar",
-    country: "India",
-    lat: 25.5941,
-    lon: 85.1376,
-  },
-  {
-    name: "Pune",
-    state: "Maharashtra",
-    country: "India",
-    lat: 18.5204,
-    lon: 73.8567,
-  },
-  {
-    name: "Chennai",
-    state: "Tamil Nadu",
-    country: "India",
-    lat: 13.0827,
-    lon: 80.2707,
-  },
-  {
-    name: "Ahmedabad",
-    state: "Gujarat",
-    country: "India",
-    lat: 23.0225,
-    lon: 72.5714,
-  },
-];
+export { CURATED_CITIES };
 
-interface LocationChooserModalProps {
+/** Props for the global `Ctrl+K` Indian city & GPS chooser modal dialog. */
+export interface LocationChooserModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectLocation: (loc: ResolvedLocation) => void;
@@ -95,6 +27,10 @@ interface LocationChooserModalProps {
   restoreFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
+/**
+ * Accessible modal dialog for selecting an Indian city via live search,
+ * browser GPS reverse geocoding, or the 10 curated metropolitan hubs.
+ */
 export function LocationChooserModal({
   isOpen,
   onClose,
@@ -102,183 +38,41 @@ export function LocationChooserModal({
   currentLocation,
   restoreFocusRef,
 }: LocationChooserModalProps) {
-  const [query, setQuery] = useState("");
-  const [suggestions, setSuggestions] = useState<ResolvedLocation[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [isLocating, setIsLocating] = useState(false);
-  const [geoError, setGeoError] = useState<string | null>(null);
-  const [highlightedIndex, setHighlightedIndex] = useState(-1);
-
-  const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const previousActiveRef = useRef<HTMLElement | null>(null);
 
-  const handleClose = useCallback(() => {
-    onClose();
-    const target =
-      restoreFocusRef?.current && document.contains(restoreFocusRef.current)
-        ? restoreFocusRef.current
-        : previousActiveRef.current && document.contains(previousActiveRef.current)
-        ? previousActiveRef.current
-        : null;
-    if (target) {
-      setTimeout(() => {
-        target.focus();
-      }, 0);
-    }
-  }, [onClose, restoreFocusRef]);
+  const { dialogRef, handleClose } = useDialogFocusTrap({
+    isOpen,
+    onClose,
+    initialFocusRef: inputRef,
+    restoreFocusRef,
+  });
 
-  // Body scroll lock, focus capture, and Tab/Escape handling
+  const {
+    query,
+    setQuery,
+    suggestions,
+    isSearching,
+    highlightedIndex,
+    setHighlightedIndex,
+    isLocating,
+    geoError,
+    activeOptionId: rawActiveOptionId,
+    selectSuggestion,
+    handleUseMyLocation,
+    handleKeyDown,
+    resetSearch,
+  } = useLocationSearch({
+    onSelectLocation,
+    onAfterSelect: handleClose,
+    debounceMs: 250,
+    optionIdPrefix: "modal-location-option",
+  });
+
   useEffect(() => {
     if (!isOpen) {
-      setQuery("");
-      setSuggestions([]);
-      setGeoError(null);
-      setHighlightedIndex(-1);
-      return;
+      resetSearch();
     }
-
-    if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
-      previousActiveRef.current = document.activeElement;
-    }
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const timer = setTimeout(() => {
-      inputRef.current?.focus();
-    }, 50);
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        handleClose();
-        return;
-      }
-
-      if (e.key === "Tab" && dialogRef.current) {
-        const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        );
-        if (focusables.length === 0) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-      clearTimeout(timer);
-    };
-  }, [isOpen, handleClose]);
-
-  // Debounced search
-  useEffect(() => {
-    if (!query || query.trim().length < 2) {
-      setSuggestions([]);
-      setHighlightedIndex(-1);
-      return;
-    }
-
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      setIsSearching(true);
-      try {
-        const res = await fetch(
-          `/api/locations?q=${encodeURIComponent(query.trim())}`,
-          { signal: controller.signal }
-        );
-        if (res.ok) {
-          const data = await res.json();
-          setSuggestions(data.results || []);
-          setHighlightedIndex(-1);
-        }
-      } catch (err) {
-        if ((err as Error).name !== "AbortError") {
-          console.warn("Location search failed:", err);
-        }
-      } finally {
-        setIsSearching(false);
-      }
-    }, 250);
-
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [query]);
-
-  const handleUseMyLocation = () => {
-    if (!navigator.geolocation) {
-      setGeoError("Geolocation is not supported by your browser.");
-      return;
-    }
-
-    setIsLocating(true);
-    setGeoError(null);
-
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const { latitude, longitude } = pos.coords;
-          const res = await fetch(
-            `/api/locations?lat=${latitude.toFixed(4)}&lon=${longitude.toFixed(4)}`
-          );
-          if (res.ok) {
-            const data = await res.json();
-            if (data.location) {
-              onSelectLocation(data.location);
-              handleClose();
-            }
-          } else {
-            const errJson = await res.json();
-            setGeoError(errJson.error || "Coordinates outside India.");
-          }
-        } catch {
-          setGeoError("Failed to resolve your GPS location.");
-        } finally {
-          setIsLocating(false);
-        }
-      },
-      (err) => {
-        setIsLocating(false);
-        if (err.code === 1) {
-          setGeoError("Location permission denied. Please search by city name.");
-        } else {
-          setGeoError("Unable to retrieve GPS coordinates.");
-        }
-      },
-      { timeout: 10000, enableHighAccuracy: true }
-    );
-  };
-
-  const handleInputKeyDown = (e: React.KeyboardEvent) => {
-    if (suggestions.length === 0) return;
-
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setHighlightedIndex((prev) => (prev + 1) % suggestions.length);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setHighlightedIndex((prev) =>
-        prev <= 0 ? suggestions.length - 1 : prev - 1
-      );
-    } else if (e.key === "Enter" && highlightedIndex >= 0) {
-      e.preventDefault();
-      const selected = suggestions[highlightedIndex];
-      onSelectLocation(selected);
-      handleClose();
-    }
-  };
+  }, [isOpen, resetSearch]);
 
   const isCurrent = (loc: ResolvedLocation) =>
     currentLocation &&
@@ -287,10 +81,7 @@ export function LocationChooserModal({
         Math.abs(currentLocation.lon - loc.lon) < 0.05));
 
   const showResults = query.trim().length >= 2 && suggestions.length > 0;
-  const activeOptionId =
-    showResults && highlightedIndex >= 0 && suggestions[highlightedIndex]
-      ? `modal-location-option-${highlightedIndex}`
-      : undefined;
+  const activeOptionId = showResults ? rawActiveOptionId : undefined;
 
   return (
     <AnimatePresence>
@@ -367,7 +158,7 @@ export function LocationChooserModal({
                     aria-activedescendant={activeOptionId}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    onKeyDown={handleInputKeyDown}
+                    onKeyDown={handleKeyDown}
                     placeholder="Search any Indian city, district, or pin (e.g. Pune, Patna)..."
                     aria-label="Search Indian city"
                     className="w-full text-base sm:text-sm pl-10 pr-9 py-2.5 min-h-[44px] bg-subtle border border-control rounded-lg text-ink placeholder:text-ink-muted focus:bg-surface focus:border-accent transition-colors"
@@ -435,10 +226,7 @@ export function LocationChooserModal({
                             id={`modal-location-option-${idx}`}
                             role="option"
                             aria-selected={isHighlighted}
-                            onClick={() => {
-                              onSelectLocation(loc);
-                              handleClose();
-                            }}
+                            onClick={() => selectSuggestion(loc)}
                             onMouseEnter={() => setHighlightedIndex(idx)}
                             className={`p-3 min-h-[44px] rounded-lg border cursor-pointer flex items-center justify-between gap-3 transition-colors ${
                               active
@@ -449,13 +237,8 @@ export function LocationChooserModal({
                             }`}
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
-                              <MapPin
-                                className="w-4 h-4 text-accent shrink-0"
-                                aria-hidden="true"
-                              />
-                              <span className="font-semibold text-ink text-sm truncate">
-                                {loc.name}
-                              </span>
+                              <MapPin className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
+                              <span className="font-semibold text-ink text-sm truncate">{loc.name}</span>
                               <span className="text-xs text-ink-muted truncate">
                                 ({loc.state}, India)
                               </span>
@@ -465,10 +248,7 @@ export function LocationChooserModal({
                                 {loc.lat.toFixed(2)}°, {loc.lon.toFixed(2)}°
                               </span>
                               {active && (
-                                <Check
-                                  className="w-4 h-4 text-accent"
-                                  aria-hidden="true"
-                                />
+                                <Check className="w-4 h-4 text-accent" aria-hidden="true" />
                               )}
                             </div>
                           </li>
@@ -497,10 +277,7 @@ export function LocationChooserModal({
                         <button
                           key={city.name}
                           type="button"
-                          onClick={() => {
-                            onSelectLocation(city);
-                            handleClose();
-                          }}
+                          onClick={() => selectSuggestion(city)}
                           className={`p-3 min-h-[44px] rounded-lg border text-left flex items-center justify-between gap-2 transition-colors ${
                             active
                               ? "bg-accent-wash border-accent text-ink"
@@ -508,18 +285,11 @@ export function LocationChooserModal({
                           }`}
                         >
                           <div className="min-w-0">
-                            <div className="font-semibold text-sm text-ink truncate">
-                              {city.name}
-                            </div>
-                            <div className="text-xs text-ink-muted truncate">
-                              {city.state}
-                            </div>
+                            <div className="font-semibold text-sm text-ink truncate">{city.name}</div>
+                            <div className="text-xs text-ink-muted truncate">{city.state}</div>
                           </div>
                           {active && (
-                            <Check
-                              className="w-4 h-4 text-accent shrink-0"
-                              aria-hidden="true"
-                            />
+                            <Check className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
                           )}
                         </button>
                       );
@@ -531,8 +301,20 @@ export function LocationChooserModal({
 
             {/* Footer with Keyboard Shortcut Note */}
             <div className="px-5 py-3 bg-subtle border-t border-subtle flex items-center justify-between text-xs text-ink-muted">
-              <span>Press <kbd className="font-mono bg-surface border border-control px-1.5 py-0.5 rounded text-xs text-ink">Esc</kbd> to exit</span>
-              <span>Press <kbd className="font-mono bg-surface border border-control px-1.5 py-0.5 rounded text-xs text-ink">Ctrl+K</kbd> anywhere</span>
+              <span>
+                Press{" "}
+                <kbd className="font-mono bg-surface border border-control px-1.5 py-0.5 rounded text-xs text-ink">
+                  Esc
+                </kbd>{" "}
+                to exit
+              </span>
+              <span>
+                Press{" "}
+                <kbd className="font-mono bg-surface border border-control px-1.5 py-0.5 rounded text-xs text-ink">
+                  Ctrl+K
+                </kbd>{" "}
+                anywhere
+              </span>
             </div>
           </motion.div>
         </div>

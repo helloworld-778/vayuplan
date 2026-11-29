@@ -50,7 +50,7 @@ export function TelemetryBeacon({
         aria-hidden="true"
         data-beacon-state="inactive"
         className={`relative inline-flex w-2 h-2 rounded-full shrink-0 ${
-          onDarkSurface ? "bg-ink-on-dark-muted/35" : "bg-control/45"
+          onDarkSurface ? "bg-ink-on-dark-muted/35" : "bg-ink-muted/45"
         } ${className}`}
       />
     );

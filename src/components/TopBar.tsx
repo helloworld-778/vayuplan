@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -16,8 +16,10 @@ import { EVALUATOR_PRESETS, EvaluatorPreset } from "@/lib/presets";
 import { TelemetryBeacon } from "@/components/TelemetryBeacon";
 import { LocationChooserModal } from "@/components/LocationChooserModal";
 import { BrandLogo } from "@/components/BrandLogo";
+import { useLocationSearch } from "@/hooks/useLocationSearch";
 
-interface TopBarProps {
+/** Props for the persistent `/assistant` sticky top navigation bar. */
+export interface TopBarProps {
   currentLocation?: ResolvedLocation;
   onSelectLocation: (loc: ResolvedLocation) => void;
   activePresetId?: string | null;
@@ -30,6 +32,10 @@ interface TopBarProps {
   onHeaderHeightChange?: (height: number) => void;
 }
 
+/**
+ * Sticky `/assistant` header bar providing navigation back to `/`, Indian city search
+ * with keyboard navigation, GPS geolocation, evaluator presets, and `Ctrl+K` chooser.
+ */
 export function TopBar({
   currentLocation,
   onSelectLocation,
@@ -42,19 +48,34 @@ export function TopBar({
   citiesButtonRef,
   onHeaderHeightChange,
 }: TopBarProps) {
-  const [query, setQuery] = useState("");
-  const [suggestions, setSuggestions] = useState<ResolvedLocation[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
-  const [highlightedIndex, setHighlightedIndex] = useState(-1);
-  const [geoError, setGeoError] = useState<string | null>(null);
-  const [isLocating, setIsLocating] = useState(false);
   const [internalChooserOpen, setInternalChooserOpen] = useState(false);
 
   const headerRef = useRef<HTMLElement>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const internalCitiesRef = useRef<HTMLButtonElement>(null);
   const presets = Object.values(EVALUATOR_PRESETS);
+
+  const {
+    query,
+    setQuery,
+    suggestions,
+    isSearching,
+    isDropdownOpen,
+    setIsDropdownOpen,
+    highlightedIndex,
+    setHighlightedIndex,
+    isLocating,
+    geoError,
+    setGeoError,
+    activeOptionId: rawActiveOptionId,
+    selectSuggestion,
+    handleUseMyLocation,
+    handleKeyDown,
+  } = useLocationSearch({
+    onSelectLocation,
+    debounceMs: 280,
+    optionIdPrefix: "location-option",
+  });
 
   const openModal = () => {
     if (onOpenLocationModal) {
@@ -105,125 +126,15 @@ export function TopBar({
         searchContainerRef.current &&
         !searchContainerRef.current.contains(event.target as Node)
       ) {
-        setIsOpen(false);
+        setIsDropdownOpen(false);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  useEffect(() => {
-    if (!query || query.trim().length < 2) {
-      setSuggestions([]);
-      setIsOpen(false);
-      setHighlightedIndex(-1);
-      return;
-    }
-
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      setIsSearching(true);
-      try {
-        const res = await fetch(
-          `/api/locations?q=${encodeURIComponent(query.trim())}`,
-          { signal: controller.signal }
-        );
-        if (res.ok) {
-          const data = await res.json();
-          setSuggestions(data.results || []);
-          setIsOpen(true);
-          setHighlightedIndex(-1);
-        }
-      } catch (err) {
-        if ((err as Error).name !== "AbortError") {
-          console.warn("Location search failed:", err);
-        }
-      } finally {
-        setIsSearching(false);
-      }
-    }, 280);
-
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [query]);
-
-  const handleUseMyLocation = () => {
-    if (!navigator.geolocation) {
-      setGeoError("Geolocation is not supported by your browser.");
-      return;
-    }
-
-    setIsLocating(true);
-    setGeoError(null);
-
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const { latitude, longitude } = pos.coords;
-          const res = await fetch(
-            `/api/locations?lat=${latitude.toFixed(4)}&lon=${longitude.toFixed(4)}`
-          );
-          if (res.ok) {
-            const data = await res.json();
-            if (data.location) {
-              onSelectLocation(data.location);
-              setQuery("");
-              setIsOpen(false);
-            }
-          } else {
-            const errJson = await res.json();
-            setGeoError(errJson.error || "Coordinates outside India.");
-          }
-        } catch {
-          setGeoError("Failed to resolve your GPS location.");
-        } finally {
-          setIsLocating(false);
-        }
-      },
-      (err) => {
-        setIsLocating(false);
-        if (err.code === 1) {
-          setGeoError("Location permission denied. Please search by city name.");
-        } else {
-          setGeoError("Unable to retrieve GPS coordinates.");
-        }
-      },
-      { timeout: 10000, enableHighAccuracy: true }
-    );
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      setIsOpen(false);
-      return;
-    }
-    if (!isOpen || suggestions.length === 0) return;
-
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setHighlightedIndex((prev) => (prev + 1) % suggestions.length);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setHighlightedIndex((prev) =>
-        prev <= 0 ? suggestions.length - 1 : prev - 1
-      );
-    } else if (e.key === "Enter" && highlightedIndex >= 0) {
-      e.preventDefault();
-      const selected = suggestions[highlightedIndex];
-      onSelectLocation(selected);
-      setQuery("");
-      setIsOpen(false);
-      setHighlightedIndex(-1);
-    }
-  };
+  }, [setIsDropdownOpen]);
 
   const hasResults = suggestions.length > 0;
-  const activeOptionId =
-    isOpen && highlightedIndex >= 0 && suggestions[highlightedIndex]
-      ? `location-option-${highlightedIndex}`
-      : undefined;
+  const activeOptionId = isDropdownOpen ? rawActiveOptionId : undefined;
 
   return (
     <header
@@ -255,9 +166,9 @@ export function TopBar({
           </Link>
         </div>
 
-        {/* Center: Pan-India Search Combobox & GPS Button */}
-        <div className="flex items-center gap-2 flex-1 min-w-[220px] max-w-md">
-          <div ref={searchContainerRef} className="relative flex-1 min-w-0">
+        {/* Center: Search Box + GPS */}
+        <div className="flex-1 min-w-[240px] max-w-md flex items-center gap-2">
+          <div ref={searchContainerRef} className="relative flex-1">
             <div className="relative flex items-center">
               <Search
                 className="w-4 h-4 text-ink-muted absolute left-3 pointer-events-none"
@@ -266,16 +177,16 @@ export function TopBar({
               <input
                 type="text"
                 role="combobox"
-                aria-expanded={isOpen && hasResults}
+                aria-expanded={isDropdownOpen && hasResults}
                 aria-autocomplete="list"
-                aria-controls={isOpen && hasResults ? "location-results" : undefined}
+                aria-controls={isDropdownOpen && hasResults ? "location-results" : undefined}
                 aria-activedescendant={activeOptionId}
                 aria-label="Search Indian city or district"
                 placeholder="Search Indian city (Delhi, Pune, Patna)..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={handleKeyDown}
-                onFocus={() => query.trim().length >= 2 && setIsOpen(true)}
+                onFocus={() => query.trim().length >= 2 && setIsDropdownOpen(true)}
                 className="w-full text-base sm:text-sm pl-9 pr-9 py-2 min-h-[44px] bg-subtle border border-control rounded-lg text-ink placeholder:text-ink-muted focus:bg-surface focus:border-accent transition-colors"
               />
               {isSearching && (
@@ -286,7 +197,7 @@ export function TopBar({
               )}
             </div>
 
-            {isOpen && hasResults && (
+            {isDropdownOpen && hasResults && (
               <ul
                 id="location-results"
                 role="listbox"
@@ -299,12 +210,7 @@ export function TopBar({
                     id={`location-option-${idx}`}
                     role="option"
                     aria-selected={idx === highlightedIndex}
-                    onClick={() => {
-                      onSelectLocation(loc);
-                      setQuery("");
-                      setIsOpen(false);
-                      setHighlightedIndex(-1);
-                    }}
+                    onClick={() => selectSuggestion(loc)}
                     onMouseEnter={() => setHighlightedIndex(idx)}
                     className={`px-3.5 py-2.5 min-h-[44px] cursor-pointer text-sm flex items-center justify-between transition-colors ${
                       idx === highlightedIndex
@@ -313,16 +219,9 @@ export function TopBar({
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <MapPin
-                        className="w-4 h-4 text-accent shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span className="font-medium text-ink truncate">
-                        {loc.name}
-                      </span>
-                      <span className="text-xs text-ink-muted truncate">
-                        ({loc.state})
-                      </span>
+                      <MapPin className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
+                      <span className="font-medium text-ink truncate">{loc.name}</span>
+                      <span className="text-xs text-ink-muted truncate">({loc.state})</span>
                     </div>
                     <span className="text-xs font-mono tabular-nums text-ink-muted ml-2 shrink-0">
                       {loc.lat.toFixed(2)}°, {loc.lon.toFixed(2)}°
@@ -332,7 +231,7 @@ export function TopBar({
               </ul>
             )}
 
-            {isOpen && !hasResults && !isSearching && (
+            {isDropdownOpen && !hasResults && !isSearching && (
               <div
                 role="status"
                 aria-live="polite"
@@ -353,10 +252,7 @@ export function TopBar({
             className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3.5 min-h-[44px] min-w-[44px] border border-control bg-surface text-ink hover:border-accent hover:text-accent rounded-lg transition-colors disabled:opacity-55 shrink-0"
           >
             {isLocating ? (
-              <Loader2
-                className="w-4 h-4 motion-safe:animate-spin text-accent"
-                aria-hidden="true"
-              />
+              <Loader2 className="w-4 h-4 motion-safe:animate-spin text-accent" aria-hidden="true" />
             ) : (
               <Navigation className="w-4 h-4 text-accent" aria-hidden="true" />
             )}
@@ -365,8 +261,7 @@ export function TopBar({
         </div>
 
         {/* Right: Quick-Switcher & Location Chooser Button */}
-        <div className="w-full xl:w-auto flex flex-wrap sm:flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 xl:pb-0 scrollbar-none">
-          {/* Active Custom-City Badge (shown when user selects non-preset city) */}
+        <div className="w-full xl:w-auto flex flex-wrap lg:flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 xl:pb-0 scrollbar-none">
           {!activePresetId && currentLocation && (
             <div
               className="relative inline-flex items-center gap-2 px-3.5 min-h-[44px] rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 bg-obsidian text-ink-on-dark border-obsidian"
@@ -387,12 +282,8 @@ export function TopBar({
             </div>
           )}
 
-          {/* 4 Standard Presets */}
           {onSelectPreset && (
-            <nav
-              aria-label="Quick city and persona presets"
-              className="inline-flex items-center gap-1.5"
-            >
+            <nav aria-label="Quick city and persona presets" className="inline-flex flex-wrap lg:flex-nowrap items-center gap-1.5">
               {presets.map((preset) => {
                 const isActive = activePresetId === preset.id;
                 return (
@@ -422,7 +313,7 @@ export function TopBar({
                       isLoading={isActive && (isLoading || !isPresetReady)}
                       isReady={isActive && isPresetReady}
                       category={isActive && isPresetReady ? activePresetCategory : null}
-                      onDarkSurface={true}
+                      onDarkSurface={isActive}
                       className="relative z-10"
                     />
                     <span className="relative z-10">{preset.location.name}</span>
@@ -432,7 +323,6 @@ export function TopBar({
             </nav>
           )}
 
-          {/* Choose City Modal Trigger */}
           <motion.button
             ref={citiesButtonRef ?? internalCitiesRef}
             whileTap={{ scale: 0.98 }}
@@ -445,7 +335,7 @@ export function TopBar({
             <MapPin className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
             <span>Cities</span>
             <kbd className="hidden sm:inline-block font-mono bg-subtle border border-control px-1 py-0.2 rounded text-xs text-ink-muted">
-              ⌘K
+              Ctrl+K
             </kbd>
           </motion.button>
         </div>
@@ -468,10 +358,7 @@ export function TopBar({
           className="bg-danger-surface border-t border-danger px-4 sm:px-6 lg:px-8 py-2 text-xs text-danger"
         >
           <div className="max-w-[1440px] mx-auto flex items-center gap-2">
-            <AlertCircle
-              className="w-4 h-4 text-danger-icon shrink-0"
-              aria-hidden="true"
-            />
+            <AlertCircle className="w-4 h-4 text-danger-icon shrink-0" aria-hidden="true" />
             <span>{geoError}</span>
             <button
               type="button"

@@ -4,6 +4,8 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { CommuteOptimizer } from "@/components/CommuteOptimizer";
 import { AirQualitySnapshot, HouseholdProfile, AssistantPlanResponse } from "@/types/air-quality";
 import { ComputedAnalytics } from "@/lib/ai/types";
+import { optimizeExposureWindows } from "@/lib/calculators/exposure-windows";
+import { analyzeIndoorAir } from "@/lib/calculators/indoor-air";
 
 const createMockSnapshot = (naqi: number): AirQualitySnapshot => ({
   location: { name: "Bengaluru", state: "Karnataka", country: "India", lat: 12.97, lon: 77.59 },
@@ -52,8 +54,8 @@ const mockPlan: AssistantPlanResponse = {
 };
 
 const mockAnalytics: ComputedAnalytics = {
-  exposureWindows: {} as any,
-  indoorAir: {} as any,
+  exposureWindows: optimizeExposureWindows([], mockProfile),
+  indoorAir: analyzeIndoorAir(mockProfile, 75, 140),
   commuteImpact: {
     roundTripKm: 20,
     currentMode: "two_wheeler",

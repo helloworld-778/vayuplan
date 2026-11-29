@@ -6,6 +6,8 @@ import { calculatePollutantSubIndex, getNaqiCategory } from "@/lib/aqi/naqi";
 import { IndoorActionLab } from "@/components/IndoorActionLab";
 import { AirQualitySnapshot, HouseholdProfile, AssistantPlanResponse } from "@/types/air-quality";
 import { ComputedAnalytics } from "@/lib/ai/types";
+import { optimizeExposureWindows } from "@/lib/calculators/exposure-windows";
+import { analyzeCommuteImpact } from "@/lib/calculators/commute-impact";
 
 const mockSnapshot: AirQualitySnapshot = {
   location: { name: "Mumbai", state: "Maharashtra", country: "India", lat: 19.07, lon: 72.87 },
@@ -55,7 +57,7 @@ const mockPlan: AssistantPlanResponse = {
 
 const createMockAnalytics = (directive: "SEAL_WINDOWS" | "OPEN_WINDOWS"): ComputedAnalytics => ({
   exposureWindows: {
-    dayparts: {} as any,
+    dayparts: optimizeExposureWindows([], mockProfile).dayparts,
     bestOutdoorWindow: null,
     worstSmogWindow: null,
     pm25ReductionPercent: 30,
@@ -71,7 +73,7 @@ const createMockAnalytics = (directive: "SEAL_WINDOWS" | "OPEN_WINDOWS"): Comput
     ventilationReason: directive === "OPEN_WINDOWS" ? "Clean solar window" : "Heavy ambient smog",
     forecastCount: 24,
   },
-  commuteImpact: {} as any,
+  commuteImpact: analyzeCommuteImpact(mockProfile, 95, 220),
   indoorAir: {
     outdoorPm25: 95,
     outdoorNaqi: 220,
