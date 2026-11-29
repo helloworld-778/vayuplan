@@ -54,21 +54,18 @@ const PILLARS: PillarItem[] = [
 
 export function ThreePillarsSection() {
   return (
-    <section
-      id="science"
-      aria-labelledby="science-heading"
-      className="bg-canvas py-16 lg:py-20"
-    >
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+    <section id="science" aria-labelledby="science-heading" className="bg-canvas py-16 lg:py-20">
+      <div className="mx-auto max-w-360 px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
           <h2
             id="science-heading"
-            className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-ink"
+            className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-ink"
           >
             Microenvironment physics behind every decision
           </h2>
           <p className="mt-3 text-base leading-relaxed text-ink-secondary">
-            City AQI tickers miss how solar timing, breathing rate, and indoor sealing drive real PM2.5 uptake.
+            City AQI tickers miss how solar timing, breathing rate, and indoor sealing drive real
+            PM2.5 uptake.
           </p>
         </div>
 
@@ -96,9 +93,7 @@ export function ThreePillarsSection() {
                     </h3>
                   </div>
 
-                  <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-                    {pillar.body}
-                  </p>
+                  <p className="mt-3 text-sm leading-relaxed text-ink-secondary">{pillar.body}</p>
                 </div>
 
                 <div className="pt-4 border-t border-subtle space-y-2">

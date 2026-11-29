@@ -21,16 +21,14 @@ export default function AssistantError({ reset }: AssistantErrorProps) {
         <Link
           href="/"
           aria-label="Back to VayuPlan overview"
-          className="inline-flex items-center gap-2.5 min-h-[44px]"
+          className="inline-flex items-center gap-2.5 min-h-11"
         >
           <BrandLogo size="md" decorative />
-          <span className="font-display font-bold text-lg tracking-tight text-ink">
-            VayuPlan
-          </span>
+          <span className="font-display font-bold text-lg tracking-tight text-ink">VayuPlan</span>
         </Link>
       </header>
 
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
+      <main id="main-content" className="flex-1 flex items-center justify-center p-4 sm:p-6">
         <div
           role="alert"
           className="w-full max-w-lg rounded-xl border border-subtle bg-surface p-6 sm:p-8 elevation-2 space-y-5"
@@ -53,7 +51,7 @@ export default function AssistantError({ reset }: AssistantErrorProps) {
             <button
               type="button"
               onClick={reset}
-              className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-lg bg-accent hover:bg-accent-hover text-white text-sm font-semibold transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-4 min-h-11 rounded-lg bg-accent hover:bg-accent-hover text-white text-sm font-semibold transition-colors"
             >
               <RefreshCw className="w-4 h-4" aria-hidden="true" />
               <span>Retry Workspace</span>
@@ -61,7 +59,7 @@ export default function AssistantError({ reset }: AssistantErrorProps) {
 
             <Link
               href="/"
-              className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-lg border border-control bg-surface hover:border-accent text-ink text-sm font-semibold transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-4 min-h-11 rounded-lg border border-control bg-surface hover:border-accent text-ink text-sm font-semibold transition-colors"
             >
               <ArrowLeft className="w-4 h-4 text-ink-secondary" aria-hidden="true" />
               <span>Back to Overview</span>

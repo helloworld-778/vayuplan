@@ -25,15 +25,10 @@ function polarToCartesian(
   };
 }
 
-
 /**
  * 220-degree radial SVG arc NAQI gauge calibrated for obsidian telemetry surfaces.
  */
-export function RadialNaqiGauge({
-  naqi,
-  category,
-  size = "lg",
-}: RadialNaqiGaugeProps) {
+export function RadialNaqiGauge({ naqi, category, size = "lg" }: RadialNaqiGaugeProps) {
   const theme = getNaqiTheme(category);
   const safeNaqi = Number.isFinite(naqi) ? Math.max(0, Math.round(naqi)) : 0;
   const animatedValue = useAnimatedNumber(safeNaqi);
@@ -59,7 +54,7 @@ export function RadialNaqiGauge({
   return (
     <div
       className={`relative shrink-0 flex items-center justify-center ${
-        size === "lg" ? "w-[156px] h-[142px]" : "w-[132px] h-[120px]"
+        size === "lg" ? "w-39 h-35.5" : "w-33 h-30"
       }`}
     >
       <svg

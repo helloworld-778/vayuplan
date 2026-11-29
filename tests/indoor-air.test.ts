@@ -26,7 +26,7 @@ describe("Indoor Air Quality Infiltration & Action Lab", () => {
   describe("Open vs Sealed Infiltration physics", () => {
     it("reflects envelope protection: 85% open vs 35% sealed", () => {
       expect(INFILTRATION_FACTORS.open).toBe(0.85);
-      expect(INFILTRATION_FACTORS.cracked).toBe(0.60);
+      expect(INFILTRATION_FACTORS.cracked).toBe(0.6);
       expect(INFILTRATION_FACTORS.sealed).toBe(0.35);
 
       const outdoorPm25 = 200; // µg/m³
@@ -52,7 +52,7 @@ describe("Indoor Air Quality Infiltration & Action Lab", () => {
   describe("Purifier effectiveness dynamics", () => {
     it("verifies purifier works far better when sealed (65%) than open (10%)", () => {
       expect(PURIFIER_REDUCTION_FACTORS.sealed).toBe(0.65);
-      expect(PURIFIER_REDUCTION_FACTORS.open).toBe(0.10);
+      expect(PURIFIER_REDUCTION_FACTORS.open).toBe(0.1);
       expect(PURIFIER_REDUCTION_FACTORS.cracked).toBe(0.35);
 
       const outdoorPm25 = 200;

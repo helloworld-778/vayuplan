@@ -1,8 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import {
-  fetchLiveAirQuality,
-  TelemetryUnavailableError,
-} from "@/lib/aqi/fetch-air-quality";
+import { fetchLiveAirQuality, TelemetryUnavailableError } from "@/lib/aqi/fetch-air-quality";
 import { ResolvedLocation } from "@/types/air-quality";
 
 describe("Live Air Quality Telemetry Engine", () => {
@@ -150,10 +147,7 @@ describe("Live Air Quality Telemetry Engine", () => {
 
   // ─── Both Fail -> TelemetryUnavailableError ─────────────────────────
   it("throws TelemetryUnavailableError when both Open-Meteo and WAQI fail", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockRejectedValue(new Error("Network connection timeout"))
-    );
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network connection timeout")));
 
     await expect(
       fetchLiveAirQuality({

@@ -25,7 +25,7 @@ export function MechanismDisclosure({
         type="button"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary hover:text-accent min-h-[44px] py-1.5 transition-colors"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary hover:text-accent min-h-11 py-1.5 transition-colors"
       >
         <span>{label}</span>
         <ChevronDown
@@ -43,9 +43,7 @@ export function MechanismDisclosure({
         className="disclosure-grid"
       >
         <div className="disclosure-grid-inner">
-          <p className="pt-1 pb-2 text-xs text-ink-secondary leading-relaxed">
-            {explanation}
-          </p>
+          <p className="pt-1 pb-2 text-xs text-ink-secondary leading-relaxed">{explanation}</p>
         </div>
       </div>
     </div>

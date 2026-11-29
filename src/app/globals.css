@@ -2,8 +2,12 @@
 
 @theme inline {
   --font-display: var(--font-vayu-display), "Bricolage Grotesque", "Instrument Sans", sans-serif;
-  --font-sans: var(--font-vayu-sans), "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: var(--font-vayu-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans:
+    var(--font-vayu-sans), "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --font-mono:
+    var(--font-vayu-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
 
   /* Editorial Climate Flagship Color Utilities */
   --color-canvas: var(--bg-canvas);
@@ -63,97 +67,101 @@
 @layer base {
   :root {
     --font-display: var(--font-vayu-display), "Bricolage Grotesque", "Instrument Sans", sans-serif;
-    --font-sans: var(--font-vayu-sans), "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --font-mono: var(--font-vayu-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --font-sans:
+      var(--font-vayu-sans), "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
+      sans-serif;
+    --font-mono:
+      var(--font-vayu-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+      Consolas, monospace;
 
     /* Editorial Climate Flagship — Surfaces & Ink */
-    --bg-canvas: #F9F8F5;
-    --bg-surface: #FFFFFF;
-    --bg-subtle: #F2F0EA;
-    --bg-obsidian: #0B1412;
-    --bg-obsidian-elevated: #13201D;
+    --bg-canvas: #f9f8f5;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f2f0ea;
+    --bg-obsidian: #0b1412;
+    --bg-obsidian-elevated: #13201d;
 
     --ink-primary: #111816;
     --ink-secondary: #374440;
-    --ink-muted: #52605C;
-    --ink-on-dark: #F4F6F5;
-    --ink-on-dark-muted: #A7B7B2;
+    --ink-muted: #52605c;
+    --ink-on-dark: #f4f6f5;
+    --ink-on-dark-muted: #a7b7b2;
 
     /* Accent Tokens (Signal Pine-Teal on light, Luminous Teal on obsidian) */
-    --accent-primary: #0F766E;
-    --accent-primary-hover: #115E59;
-    --accent-on-dark: #2DD4BF;
-    --accent-wash: #E6F4F1;
-    --accent-border: #99D5CE;
+    --accent-primary: #0f766e;
+    --accent-primary-hover: #115e59;
+    --accent-on-dark: #2dd4bf;
+    --accent-wash: #e6f4f1;
+    --accent-border: #99d5ce;
 
     /* Hairline & WCAG SC 1.4.11 Solid Control Borders */
-    --border-subtle: #E3E0D7;
-    --border-control: #6B7874;
+    --border-subtle: #e3e0d7;
+    --border-control: #6b7874;
     --border-dark: #243531;
 
     /* Semantic Status Colors */
-    --status-danger-bg: #FEF2F2;
-    --status-danger-ink: #991B1B;
-    --status-danger-border: #FCA5A5;
-    --status-danger-accent: #DC2626;
-    --status-success-bg: #ECFDF5;
-    --status-success-ink: #065F46;
-    --status-success-border: #6EE7B7;
-    --status-warning-bg: #FFFBEB;
-    --status-warning-ink: #92400E;
-    --status-warning-border: #FCD34D;
+    --status-danger-bg: #fef2f2;
+    --status-danger-ink: #991b1b;
+    --status-danger-border: #fca5a5;
+    --status-danger-accent: #dc2626;
+    --status-success-bg: #ecfdf5;
+    --status-success-ink: #065f46;
+    --status-success-border: #6ee7b7;
+    --status-warning-bg: #fffbeb;
+    --status-warning-ink: #92400e;
+    --status-warning-border: #fcd34d;
 
     /* CPCB NAQI Light & Dark-Surface Reference Tokens */
-    --naqi-good-text: #065F46;
-    --naqi-good-bg: #ECFDF5;
-    --naqi-good-border: #6EE7B7;
+    --naqi-good-text: #065f46;
+    --naqi-good-bg: #ecfdf5;
+    --naqi-good-border: #6ee7b7;
     --naqi-good-accent: #059669;
-    --naqi-good-dark-text: #6EE7B7;
-    --naqi-good-dark-bg: #0F2922;
-    --naqi-good-dark-border: #2A6E5C;
+    --naqi-good-dark-text: #6ee7b7;
+    --naqi-good-dark-bg: #0f2922;
+    --naqi-good-dark-border: #2a6e5c;
 
-    --naqi-satisfactory-text: #3F6212;
-    --naqi-satisfactory-bg: #ECFCCB;
-    --naqi-satisfactory-border: #BEF264;
-    --naqi-satisfactory-accent: #65A30D;
-    --naqi-satisfactory-dark-text: #BEF264;
-    --naqi-satisfactory-dark-bg: #1F2C12;
-    --naqi-satisfactory-dark-border: #4A6B27;
+    --naqi-satisfactory-text: #3f6212;
+    --naqi-satisfactory-bg: #ecfccb;
+    --naqi-satisfactory-border: #bef264;
+    --naqi-satisfactory-accent: #65a30d;
+    --naqi-satisfactory-dark-text: #bef264;
+    --naqi-satisfactory-dark-bg: #1f2c12;
+    --naqi-satisfactory-dark-border: #4a6b27;
 
-    --naqi-moderate-text: #92400E;
-    --naqi-moderate-bg: #FFFBEB;
-    --naqi-moderate-border: #FCD34D;
-    --naqi-moderate-accent: #D97706;
-    --naqi-moderate-dark-text: #FCD34D;
-    --naqi-moderate-dark-bg: #2D210B;
-    --naqi-moderate-dark-border: #6E5118;
+    --naqi-moderate-text: #92400e;
+    --naqi-moderate-bg: #fffbeb;
+    --naqi-moderate-border: #fcd34d;
+    --naqi-moderate-accent: #d97706;
+    --naqi-moderate-dark-text: #fcd34d;
+    --naqi-moderate-dark-bg: #2d210b;
+    --naqi-moderate-dark-border: #6e5118;
 
-    --naqi-poor-text: #9A3412;
-    --naqi-poor-bg: #FFF7ED;
-    --naqi-poor-border: #FDBA74;
-    --naqi-poor-accent: #EA580C;
-    --naqi-poor-dark-text: #FDBA74;
-    --naqi-poor-dark-bg: #311A0B;
-    --naqi-poor-dark-border: #78401A;
+    --naqi-poor-text: #9a3412;
+    --naqi-poor-bg: #fff7ed;
+    --naqi-poor-border: #fdba74;
+    --naqi-poor-accent: #ea580c;
+    --naqi-poor-dark-text: #fdba74;
+    --naqi-poor-dark-bg: #311a0b;
+    --naqi-poor-dark-border: #78401a;
 
-    --naqi-verypoor-text: #991B1B;
-    --naqi-verypoor-bg: #FEF2F2;
-    --naqi-verypoor-border: #FCA5A5;
-    --naqi-verypoor-accent: #DC2626;
-    --naqi-verypoor-dark-text: #FCA5A5;
+    --naqi-verypoor-text: #991b1b;
+    --naqi-verypoor-bg: #fef2f2;
+    --naqi-verypoor-border: #fca5a5;
+    --naqi-verypoor-accent: #dc2626;
+    --naqi-verypoor-dark-text: #fca5a5;
     --naqi-verypoor-dark-bg: #331214;
-    --naqi-verypoor-dark-border: #7F292E;
+    --naqi-verypoor-dark-border: #7f292e;
 
-    --naqi-severe-text: #581C87;
-    --naqi-severe-bg: #FAF5FF;
-    --naqi-severe-border: #D8B4FE;
-    --naqi-severe-accent: #7C3AED;
-    --naqi-severe-dark-text: #D8B4FE;
+    --naqi-severe-text: #581c87;
+    --naqi-severe-bg: #faf5ff;
+    --naqi-severe-border: #d8b4fe;
+    --naqi-severe-accent: #7c3aed;
+    --naqi-severe-dark-text: #d8b4fe;
     --naqi-severe-dark-bg: #241433;
-    --naqi-severe-dark-border: #5D3382;
+    --naqi-severe-dark-border: #5d3382;
 
     /* Chart, Particulate Canvas & Browser Selection Tokens */
-    --selection-bg: #CCFBF1;
+    --selection-bg: #ccfbf1;
     --sparkline-best-fill: color-mix(in srgb, var(--accent-on-dark) 16%, transparent);
     --chart-best-fill: color-mix(in srgb, var(--led-good) 14%, transparent);
     --chart-peak-fill: color-mix(in srgb, var(--led-poor) 12%, transparent);
@@ -165,10 +173,10 @@
     --particle-haze-tint-rgb: 49, 26, 11;
 
     /* State-Locked Telemetry LED Beacon Tokens */
-    --led-good: #10B981;
-    --led-moderate: #F59E0B;
-    --led-poor: #EF4444;
-    --led-poor-dark: #FCA5A5;
+    --led-good: #10b981;
+    --led-moderate: #f59e0b;
+    --led-poor: #ef4444;
+    --led-poor-dark: #fca5a5;
 
     /* Elevation Levels 1-3 calibrated to Pine-Obsidian ink */
     --elev-level-1: 0 1px 2px rgba(11, 20, 18, 0.04), 0 4px 12px rgba(11, 20, 18, 0.03);
@@ -268,7 +276,6 @@
 /* Tabular numerals for telemetry and metrics */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
-  -webkit-font-feature-settings: "tnum" 1;
   font-feature-settings: "tnum" 1;
 }
 
@@ -335,7 +342,8 @@
 
 /* GPU-Composited Living Atmospheric & Telemetry Keyframes */
 @keyframes vayu-mist-drift-a {
-  0%, 100% {
+  0%,
+  100% {
     transform: translate3d(-4%, -2%, 0) scale(1);
     opacity: 0.3;
   }
@@ -346,7 +354,8 @@
 }
 
 @keyframes vayu-mist-drift-b {
-  0%, 100% {
+  0%,
+  100% {
     transform: translate3d(4%, 2%, 0) scale(1.04);
     opacity: 0.24;
   }
@@ -357,7 +366,8 @@
 }
 
 @keyframes vayu-rays-drift {
-  0%, 100% {
+  0%,
+  100% {
     transform: translate3d(-2%, -1%, 0);
     opacity: 0.28;
   }
@@ -372,7 +382,8 @@
     transform: scale(1);
     opacity: 0.65;
   }
-  70%, 100% {
+  70%,
+  100% {
     transform: scale(2.4);
     opacity: 0;
   }

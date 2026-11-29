@@ -53,13 +53,18 @@ describe("GroundedChat Component", () => {
     render(<GroundedChat snapshot={mockSnapshot} profile={mockProfile} />);
 
     // Senior citizen in Kolkata starter questions
-    expect(screen.getByText(/Is it safe for a senior citizen to go outside at 6 PM in Kolkata\?/i)).toBeInTheDocument();
-    expect(screen.getByText(/Should I open windows or keep them sealed today in Kolkata\?/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Is it safe for a senior citizen to go outside at 6 PM in Kolkata\?/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Should I open windows or keep them sealed today in Kolkata\?/i)
+    ).toBeInTheDocument();
   });
 
   it("submits question to /api/assistant/chat and displays grounded answer with metrics", async () => {
     const mockResponse = {
-      answer: "Outdoor NAQI in Kolkata is 260 (Poor). Walking outdoors is not recommended for seniors.",
+      answer:
+        "Outdoor NAQI in Kolkata is 260 (Poor). Walking outdoors is not recommended for seniors.",
       mode: "ai",
       citedMetrics: ["NAQI 260", "PM2.5 125 µg/m³", "Category: Poor"],
     };
@@ -107,11 +112,15 @@ describe("GroundedChat Component", () => {
 
     render(<GroundedChat snapshot={mockSnapshot} profile={mockProfile} />);
 
-    const starterBtn = screen.getByText(/Should I open windows or keep them sealed today in Kolkata\?/i);
+    const starterBtn = screen.getByText(
+      /Should I open windows or keep them sealed today in Kolkata\?/i
+    );
     fireEvent.click(starterBtn);
 
     await waitFor(() => {
-      expect(screen.getByText(/Deterministic calculation: current inhaled exposure/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Deterministic calculation: current inhaled exposure/i)
+      ).toBeInTheDocument();
     });
 
     expect(screen.getByText("Deterministic Physics Fallback")).toBeInTheDocument();
@@ -167,7 +176,7 @@ describe("GroundedChat Component", () => {
 
     const cityChip = screen.getByText(/Thiruvananthapuram Central · NAQI 260/);
     expect(cityChip.className).toContain("truncate");
-    expect(cityChip.className).toContain("max-w-[140px]");
+    expect(cityChip.className).toContain("max-w-35");
 
     const composer = screen.getByPlaceholderText(/Ask anything about today's air quality/i);
     fireEvent.change(composer, { target: { value: "Is outdoor running safe?" } });

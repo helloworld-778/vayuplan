@@ -1,21 +1,16 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
-import { NaqiCategory, WindowsState } from "@/types/air-quality";
-import { getNaqiTheme } from "@/lib/aqi/theme";
+import { WindowsState } from "@/types/air-quality";
 import { EnvironmentalBadgeIcon } from "@/components/EnvironmentalBadgeIcon";
 import { ParticulateCanvas } from "@/components/ParticulateCanvas";
 import { Check, RotateCcw } from "lucide-react";
+import {
+  IndoorSimulationMetrics,
+  ProjectedIndoorBar,
+} from "@/components/indoor/ProjectedIndoorBar";
 
-/** Computed simulated indoor metrics for live envelope and purifier controls. */
-export interface IndoorSimulationMetrics {
-  simulatedPm25: number;
-  simulatedNaqi: number;
-  simulatedCategory: NaqiCategory;
-  deltaPm25: number;
-  reductionPercent: number;
-}
+export type { IndoorSimulationMetrics };
 
 /** Props for the interactive outdoor-vs-indoor envelope particulate clearing chamber. */
 export interface ParticulateChamberPanelProps {
@@ -52,10 +47,6 @@ export function ParticulateChamberPanel({
   onReset,
   onApply,
 }: ParticulateChamberPanelProps) {
-  const simTheme = getNaqiTheme(simMetrics.simulatedCategory);
-  const SimIcon = simTheme.icon;
-  const simBarRatio = Math.min(1, Math.max(0.03, simMetrics.simulatedNaqi / 500));
-
   return (
     <section className="bg-surface border border-subtle rounded-xl elevation-1 overflow-hidden">
       <div className="px-5 py-4 border-b border-subtle flex flex-wrap items-center justify-between gap-2 bg-canvas">
@@ -70,7 +61,8 @@ export function ParticulateChamberPanel({
       <div data-testid="indoor-whatif-simulator" className="space-y-4">
         <div className="px-4 sm:px-5 pt-4 flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-ink-muted">
-            Toggle sealing, HEPA filtration, or indoor smoke sources to recalculate projected indoor PM2.5 live.
+            Toggle sealing, HEPA filtration, or indoor smoke sources to recalculate projected indoor
+            PM2.5 live.
           </p>
 
           {hasSimChanges && (
@@ -78,7 +70,7 @@ export function ParticulateChamberPanel({
               <button
                 type="button"
                 onClick={onReset}
-                className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-lg border border-control bg-surface text-xs font-semibold text-ink-secondary hover:text-ink transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 min-h-11 rounded-lg border border-control bg-surface text-xs font-semibold text-ink-secondary hover:text-ink transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Reset Simulation</span>
@@ -88,7 +80,7 @@ export function ParticulateChamberPanel({
                 <button
                   type="button"
                   onClick={onApply}
-                  className="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 min-h-11 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold transition-colors"
                 >
                   <Check className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Apply to Profile</span>
@@ -146,7 +138,7 @@ export function ParticulateChamberPanel({
               type="button"
               aria-pressed={simWindows === "sealed"}
               onClick={onToggleSealedWindows}
-              className={`min-h-[44px] p-3 rounded-lg border text-left transition-all duration-150 flex items-center gap-3 ${
+              className={`min-h-11 p-3 rounded-lg border text-left transition-all duration-150 flex items-center gap-3 ${
                 simWindows === "sealed"
                   ? "bg-accent-wash border-accent text-ink"
                   : "bg-canvas border-control text-ink-secondary hover:border-accent"
@@ -167,7 +159,7 @@ export function ParticulateChamberPanel({
               type="button"
               aria-pressed={simPurifier}
               onClick={onTogglePurifier}
-              className={`min-h-[44px] p-3 rounded-lg border text-left transition-all duration-150 flex items-center gap-3 ${
+              className={`min-h-11 p-3 rounded-lg border text-left transition-all duration-150 flex items-center gap-3 ${
                 simPurifier
                   ? "bg-success-surface border-success text-ink"
                   : "bg-canvas border-control text-ink-secondary hover:border-accent"
@@ -190,7 +182,7 @@ export function ParticulateChamberPanel({
               type="button"
               aria-pressed={!simIncense}
               onClick={onToggleIncense}
-              className={`min-h-[44px] p-3 rounded-lg border text-left transition-all duration-150 flex items-center gap-3 ${
+              className={`min-h-11 p-3 rounded-lg border text-left transition-all duration-150 flex items-center gap-3 ${
                 !simIncense
                   ? "bg-accent-wash border-accent text-ink"
                   : "bg-warning-surface border-warning text-warning"
@@ -210,57 +202,7 @@ export function ParticulateChamberPanel({
             </button>
           </div>
 
-          <div className="rounded-lg bg-subtle p-3.5 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold text-ink">Projected Indoor:</span>
-                <span
-                  data-testid="simulated-indoor-pm25"
-                  className="font-mono tabular-nums text-sm font-bold text-ink"
-                >
-                  {simMetrics.simulatedPm25} µg/m³
-                </span>
-                <span
-                  data-testid="simulated-indoor-naqi"
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-xs font-semibold ${simTheme.badgeBg}`}
-                >
-                  <SimIcon className="w-3 h-3 shrink-0" aria-hidden="true" />
-                  <span>
-                    NAQI {simMetrics.simulatedNaqi} · {simMetrics.simulatedCategory}
-                  </span>
-                </span>
-              </div>
-
-              <span
-                className={`font-mono tabular-nums font-semibold ${
-                  simMetrics.deltaPm25 < 0
-                    ? "text-success"
-                    : simMetrics.deltaPm25 > 0
-                    ? "text-danger"
-                    : "text-ink-muted"
-                }`}
-              >
-                {simMetrics.reductionPercent > 0
-                  ? `-${simMetrics.reductionPercent}% vs baseline (${simMetrics.deltaPm25} µg/m³)`
-                  : simMetrics.reductionPercent < 0
-                  ? `+${Math.abs(simMetrics.reductionPercent)}% vs baseline (+${simMetrics.deltaPm25} µg/m³)`
-                  : "Matches baseline"}
-              </span>
-            </div>
-
-            <div className="h-2 w-full rounded-full bg-surface overflow-hidden">
-              <motion.div
-                initial={false}
-                animate={{ scaleX: simBarRatio }}
-                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                style={{
-                  transformOrigin: "left",
-                  backgroundColor: simTheme.accentColor,
-                }}
-                className="h-full rounded-full"
-              />
-            </div>
-          </div>
+          <ProjectedIndoorBar simMetrics={simMetrics} />
         </div>
       </div>
     </section>

@@ -110,43 +110,25 @@ describe("Domain Zod schemas", () => {
   });
 
   it("accepts a valid PollutantReadings with nulls", () => {
-    expect(PollutantReadingsSchema.parse(validPollutants)).toEqual(
-      validPollutants
-    );
+    expect(PollutantReadingsSchema.parse(validPollutants)).toEqual(validPollutants);
   });
 
   it("accepts all NaqiCategory values", () => {
-    for (const cat of [
-      "Good",
-      "Satisfactory",
-      "Moderate",
-      "Poor",
-      "Very Poor",
-      "Severe",
-    ]) {
+    for (const cat of ["Good", "Satisfactory", "Moderate", "Poor", "Very Poor", "Severe"]) {
       expect(NaqiCategorySchema.parse(cat)).toBe(cat);
     }
   });
 
   it("accepts a valid HourlyAirPoint", () => {
-    expect(HourlyAirPointSchema.parse(validHourlyPoint)).toEqual(
-      validHourlyPoint
-    );
+    expect(HourlyAirPointSchema.parse(validHourlyPoint)).toEqual(validHourlyPoint);
   });
 
   it("accepts a valid AirQualitySnapshot", () => {
-    expect(AirQualitySnapshotSchema.parse(validSnapshot)).toEqual(
-      validSnapshot
-    );
+    expect(AirQualitySnapshotSchema.parse(validSnapshot)).toEqual(validSnapshot);
   });
 
   it("accepts all PersonaType values", () => {
-    for (const p of [
-      "commuter",
-      "family_with_kids",
-      "senior_citizen",
-      "student_athlete",
-    ]) {
+    for (const p of ["commuter", "family_with_kids", "senior_citizen", "student_athlete"]) {
       expect(PersonaTypeSchema.parse(p)).toBe(p);
     }
   });
@@ -171,9 +153,7 @@ describe("Domain Zod schemas", () => {
   });
 
   it("accepts a valid HouseholdProfile", () => {
-    expect(HouseholdProfileSchema.parse(validHousehold)).toEqual(
-      validHousehold
-    );
+    expect(HouseholdProfileSchema.parse(validHousehold)).toEqual(validHousehold);
   });
 
   it("accepts a valid ActionRecommendation", () => {
@@ -181,9 +161,7 @@ describe("Domain Zod schemas", () => {
   });
 
   it("accepts a valid AssistantPlanResponse", () => {
-    expect(AssistantPlanResponseSchema.parse(validPlanResponse)).toEqual(
-      validPlanResponse
-    );
+    expect(AssistantPlanResponseSchema.parse(validPlanResponse)).toEqual(validPlanResponse);
   });
 
   // ── Reject malformed payloads ──
@@ -193,15 +171,11 @@ describe("Domain Zod schemas", () => {
   });
 
   it("rejects ResolvedLocation with lat out of range", () => {
-    expect(() =>
-      ResolvedLocationSchema.parse({ ...validLocation, lat: 999 })
-    ).toThrow();
+    expect(() => ResolvedLocationSchema.parse({ ...validLocation, lat: 999 })).toThrow();
   });
 
   it("rejects PollutantReadings with string instead of number", () => {
-    expect(() =>
-      PollutantReadingsSchema.parse({ ...validPollutants, pm25: "high" })
-    ).toThrow();
+    expect(() => PollutantReadingsSchema.parse({ ...validPollutants, pm25: "high" })).toThrow();
   });
 
   it("rejects invalid NaqiCategory", () => {
@@ -209,15 +183,11 @@ describe("Domain Zod schemas", () => {
   });
 
   it("rejects HourlyAirPoint with negative estimatedNaqi", () => {
-    expect(() =>
-      HourlyAirPointSchema.parse({ ...validHourlyPoint, estimatedNaqi: -5 })
-    ).toThrow();
+    expect(() => HourlyAirPointSchema.parse({ ...validHourlyPoint, estimatedNaqi: -5 })).toThrow();
   });
 
   it("rejects AirQualitySnapshot missing required fields", () => {
-    expect(() =>
-      AirQualitySnapshotSchema.parse({ location: validLocation })
-    ).toThrow();
+    expect(() => AirQualitySnapshotSchema.parse({ location: validLocation })).toThrow();
   });
 
   it("rejects invalid PersonaType", () => {

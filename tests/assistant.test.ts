@@ -14,10 +14,7 @@ import {
   getGeminiFallbackModels,
   getGeminiModel,
 } from "@/lib/security/env";
-import {
-  AirQualitySnapshot,
-  HouseholdProfile,
-} from "@/types/air-quality";
+import { AirQualitySnapshot, HouseholdProfile } from "@/types/air-quality";
 import { ComputedAnalytics } from "@/lib/ai/types";
 import { optimizeExposureWindows } from "@/lib/calculators/exposure-windows";
 import { analyzeCommuteImpact } from "@/lib/calculators/commute-impact";
@@ -112,10 +109,7 @@ describe("Grounded AI Assistant & API Routes", () => {
     delete process.env.GEMINI_FALLBACK_MODELS;
     delete process.env.WAQI_API_TOKEN;
 
-    const exposureWindows = optimizeExposureWindows(
-      sampleSnapshot.hourlyForecast,
-      sampleProfile
-    );
+    const exposureWindows = optimizeExposureWindows(sampleSnapshot.hourlyForecast, sampleProfile);
     const commuteImpact = analyzeCommuteImpact(
       sampleProfile,
       sampleSnapshot.pollutants.pm25 || 0,
@@ -160,14 +154,8 @@ describe("Grounded AI Assistant & API Routes", () => {
 
     process.env.GEMINI_MODEL = "gemini-3.8-flash";
     process.env.GEMINI_FALLBACK_MODELS = "gemini-3.8-flash, gemini-4-hydrogen , ";
-    expect(getGeminiFallbackModels()).toEqual([
-      "gemini-3.8-flash",
-      "gemini-4-hydrogen",
-    ]);
-    expect(getGeminiCandidateModels()).toEqual([
-      "gemini-3.8-flash",
-      "gemini-4-hydrogen",
-    ]);
+    expect(getGeminiFallbackModels()).toEqual(["gemini-3.8-flash", "gemini-4-hydrogen"]);
+    expect(getGeminiCandidateModels()).toEqual(["gemini-3.8-flash", "gemini-4-hydrogen"]);
   });
 
   // ─── Multi-Model Cascade on 503/400/429/404/Timeout ─────────────────
@@ -418,11 +406,7 @@ describe("Grounded AI Assistant & API Routes", () => {
     delete process.env.GEMINI_API_KEY;
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    const planResult = await generatePersonalizedPlan(
-      sampleSnapshot,
-      sampleProfile,
-      analytics
-    );
+    const planResult = await generatePersonalizedPlan(sampleSnapshot, sampleProfile, analytics);
     expect(planResult.mode).toBe("deterministic_fallback");
     expect(planResult.fallbackReason).toBe("missing_api_key");
 
@@ -604,6 +588,7 @@ describe("Grounded AI Assistant & API Routes", () => {
     it("returns 400 for malformed payload in plan route", async () => {
       const badReq = new NextRequest("http://localhost:3000/api/assistant/plan", {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ snapshot: "invalid", profile: {} }),
       });
 
@@ -624,7 +609,10 @@ describe("Grounded AI Assistant & API Routes", () => {
         const req = new NextRequest("http://localhost:3000/api/assistant/plan", {
           method: "POST",
           body: JSON.stringify(validPayload),
-          headers: { "x-forwarded-for": "192.168.1.100" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-forwarded-for": "192.168.1.100",
+          },
         });
         await planRoute(req);
       }
@@ -632,7 +620,10 @@ describe("Grounded AI Assistant & API Routes", () => {
       const blockedReq = new NextRequest("http://localhost:3000/api/assistant/plan", {
         method: "POST",
         body: JSON.stringify(validPayload),
-        headers: { "x-forwarded-for": "192.168.1.100" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": "192.168.1.100",
+        },
       });
 
       const blockedRes = await planRoute(blockedReq);
@@ -646,6 +637,7 @@ describe("Grounded AI Assistant & API Routes", () => {
       const longQuestion = "a".repeat(450);
       const req = new NextRequest("http://localhost:3000/api/assistant/chat", {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           question: longQuestion,
           snapshot: sampleSnapshot,

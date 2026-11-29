@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import {
-  AirQualitySnapshotSchema,
-  HouseholdProfileSchema,
-} from "@/types/air-quality";
+import { AirQualitySnapshotSchema, HouseholdProfileSchema } from "@/types/air-quality";
 import { optimizeExposureWindows } from "@/lib/calculators/exposure-windows";
 import { analyzeCommuteImpact } from "@/lib/calculators/commute-impact";
 import { analyzeIndoorAir } from "@/lib/calculators/indoor-air";
 import { generatePersonalizedPlan } from "@/lib/ai/gemini-assistant";
 import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
+import { parseJsonBodyWithLimit } from "@/lib/security/body-limit";
 import { ComputedAnalytics } from "@/lib/ai/types";
 
 const PlanRequestSchema = z.object({
@@ -16,6 +14,11 @@ const PlanRequestSchema = z.object({
   profile: HouseholdProfileSchema,
 });
 
+/**
+ * `POST /api/assistant/plan`
+ * Validates telemetry + household profile, runs deterministic exposure/commute/indoor
+ * physics calculators server-side, and returns a Gemini-synthesized or fallback action plan.
+ */
 export async function POST(req: NextRequest) {
   const clientIp = getClientIp(req);
   const rateLimit = checkRateLimit(`plan_${clientIp}`, 12, 60000);
@@ -35,17 +38,12 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Malformed JSON payload.", code: "INVALID_JSON" },
-      { status: 400 }
-    );
+  const bodyResult = await parseJsonBodyWithLimit(req);
+  if (!bodyResult.ok) {
+    return bodyResult.response;
   }
 
-  const parsed = PlanRequestSchema.safeParse(body);
+  const parsed = PlanRequestSchema.safeParse(bodyResult.data);
   if (!parsed.success) {
     return NextResponse.json(
       {
@@ -60,17 +58,10 @@ export async function POST(req: NextRequest) {
 
   try {
     // 1. Run ALL Stage 2 calculators server-side
-    const exposureWindows = optimizeExposureWindows(
-      snapshot.hourlyForecast,
-      profile
-    );
+    const exposureWindows = optimizeExposureWindows(snapshot.hourlyForecast, profile);
 
     const pm25Reading = snapshot.pollutants.pm25 ?? 0;
-    const commuteImpact = analyzeCommuteImpact(
-      profile,
-      pm25Reading,
-      snapshot.naqi
-    );
+    const commuteImpact = analyzeCommuteImpact(profile, pm25Reading, snapshot.naqi);
 
     const indoorAir = analyzeIndoorAir(profile, pm25Reading, snapshot.naqi);
 

@@ -23,11 +23,7 @@ function resolveSeverityTier(category: NaqiCategory | null): SeverityTier {
  * Reacts strictly to live NAQI category without dropping surface text contrast below WCAG AA.
  * Respects `prefers-reduced-motion: reduce` and `<MotionConfig reducedMotion="user">`.
  */
-export function AtmosphericLayer({
-  category,
-  variant,
-  className = "",
-}: AtmosphericLayerProps) {
+export function AtmosphericLayer({ category, variant, className = "" }: AtmosphericLayerProps) {
   const shouldReduceMotion = useReducedMotion();
   const tier = resolveSeverityTier(category);
 
@@ -38,16 +34,16 @@ export function AtmosphericLayer({
         ? "radial-gradient(65% 60% at 25% 35%, color-mix(in srgb, var(--naqi-verypoor-dark-text) 16%, transparent) 0%, color-mix(in srgb, var(--naqi-poor-dark-text) 8%, transparent) 45%, transparent 75%)"
         : "radial-gradient(65% 60% at 25% 35%, color-mix(in srgb, var(--naqi-verypoor-text) 9%, transparent) 0%, color-mix(in srgb, var(--ink-muted) 8%, transparent) 50%, transparent 78%)"
       : tier === "moderate"
-      ? variant === "obsidian"
-        ? "radial-gradient(65% 60% at 28% 35%, color-mix(in srgb, var(--naqi-moderate-dark-text) 14%, transparent) 0%, color-mix(in srgb, var(--led-moderate) 6%, transparent) 48%, transparent 76%)"
-        : "radial-gradient(65% 60% at 28% 35%, color-mix(in srgb, var(--led-moderate) 10%, transparent) 0%, color-mix(in srgb, var(--naqi-moderate-text) 5%, transparent) 48%, transparent 78%)"
-      : tier === "clean"
-      ? variant === "obsidian"
-        ? "radial-gradient(65% 65% at 75% 20%, color-mix(in srgb, var(--accent-on-dark) 15%, transparent) 0%, color-mix(in srgb, var(--led-good) 6%, transparent) 45%, transparent 76%)"
-        : "radial-gradient(65% 65% at 75% 20%, color-mix(in srgb, var(--accent-primary) 10%, transparent) 0%, color-mix(in srgb, var(--led-good) 5%, transparent) 48%, transparent 78%)"
-      : variant === "obsidian"
-      ? "radial-gradient(65% 60% at 50% 30%, color-mix(in srgb, var(--accent-on-dark) 8%, transparent) 0%, transparent 74%)"
-      : "radial-gradient(65% 60% at 50% 30%, color-mix(in srgb, var(--ink-muted) 5%, transparent) 0%, transparent 74%)";
+        ? variant === "obsidian"
+          ? "radial-gradient(65% 60% at 28% 35%, color-mix(in srgb, var(--naqi-moderate-dark-text) 14%, transparent) 0%, color-mix(in srgb, var(--led-moderate) 6%, transparent) 48%, transparent 76%)"
+          : "radial-gradient(65% 60% at 28% 35%, color-mix(in srgb, var(--led-moderate) 10%, transparent) 0%, color-mix(in srgb, var(--naqi-moderate-text) 5%, transparent) 48%, transparent 78%)"
+        : tier === "clean"
+          ? variant === "obsidian"
+            ? "radial-gradient(65% 65% at 75% 20%, color-mix(in srgb, var(--accent-on-dark) 15%, transparent) 0%, color-mix(in srgb, var(--led-good) 6%, transparent) 45%, transparent 76%)"
+            : "radial-gradient(65% 65% at 75% 20%, color-mix(in srgb, var(--accent-primary) 10%, transparent) 0%, color-mix(in srgb, var(--led-good) 5%, transparent) 48%, transparent 78%)"
+          : variant === "obsidian"
+            ? "radial-gradient(65% 60% at 50% 30%, color-mix(in srgb, var(--accent-on-dark) 8%, transparent) 0%, transparent 74%)"
+            : "radial-gradient(65% 60% at 50% 30%, color-mix(in srgb, var(--ink-muted) 5%, transparent) 0%, transparent 74%)";
 
   const wispSecondaryGradient =
     tier === "haze"
@@ -55,21 +51,17 @@ export function AtmosphericLayer({
         ? "radial-gradient(60% 55% at 78% 70%, color-mix(in srgb, var(--ink-on-dark-muted) 13%, transparent) 0%, color-mix(in srgb, var(--naqi-verypoor-dark-text) 8%, transparent) 45%, transparent 76%)"
         : "radial-gradient(60% 55% at 78% 70%, color-mix(in srgb, var(--ink-secondary) 9%, transparent) 0%, color-mix(in srgb, var(--naqi-poor-text) 5%, transparent) 48%, transparent 78%)"
       : tier === "moderate"
-      ? variant === "obsidian"
-        ? "radial-gradient(60% 55% at 78% 68%, color-mix(in srgb, var(--led-moderate) 11%, transparent) 0%, transparent 75%)"
-        : "radial-gradient(60% 55% at 78% 68%, color-mix(in srgb, var(--naqi-moderate-text) 7%, transparent) 0%, transparent 75%)"
-      : tier === "clean"
-      ? variant === "obsidian"
-        ? "radial-gradient(55% 60% at 22% 78%, color-mix(in srgb, var(--naqi-good-dark-text) 12%, transparent) 0%, transparent 74%)"
-        : "radial-gradient(55% 60% at 22% 78%, color-mix(in srgb, var(--led-good) 7%, transparent) 0%, transparent 74%)"
-      : "radial-gradient(55% 55% at 75% 70%, color-mix(in srgb, var(--ink-muted) 4%, transparent) 0%, transparent 72%)";
+        ? variant === "obsidian"
+          ? "radial-gradient(60% 55% at 78% 68%, color-mix(in srgb, var(--led-moderate) 11%, transparent) 0%, transparent 75%)"
+          : "radial-gradient(60% 55% at 78% 68%, color-mix(in srgb, var(--naqi-moderate-text) 7%, transparent) 0%, transparent 75%)"
+        : tier === "clean"
+          ? variant === "obsidian"
+            ? "radial-gradient(55% 60% at 22% 78%, color-mix(in srgb, var(--naqi-good-dark-text) 12%, transparent) 0%, transparent 74%)"
+            : "radial-gradient(55% 60% at 22% 78%, color-mix(in srgb, var(--led-good) 7%, transparent) 0%, transparent 74%)"
+          : "radial-gradient(55% 55% at 75% 70%, color-mix(in srgb, var(--ink-muted) 4%, transparent) 0%, transparent 72%)";
 
   const opacityClass =
-    variant === "canvas"
-      ? "opacity-45"
-      : variant === "hero"
-      ? "opacity-85"
-      : "opacity-95";
+    variant === "canvas" ? "opacity-45" : variant === "hero" ? "opacity-85" : "opacity-95";
 
   return (
     <div
@@ -81,11 +73,7 @@ export function AtmosphericLayer({
       {/* Primary drifting atmospheric plume */}
       <div
         className={`absolute -inset-12 transition-opacity duration-700 ${
-          shouldReduceMotion
-            ? ""
-            : tier === "clean"
-            ? "vayu-mist-rays"
-            : "vayu-mist-wisp-a"
+          shouldReduceMotion ? "" : tier === "clean" ? "vayu-mist-rays" : "vayu-mist-wisp-a"
         }`}
         style={{ backgroundImage: wispPrimaryGradient }}
       />

@@ -8,10 +8,9 @@ import NotFound from "@/app/not-found";
 describe("Next.js App Router Error Boundaries & 404 Page", () => {
   it("renders GlobalError without exposing raw error stack/message and invokes reset", () => {
     const reset = vi.fn();
-    const internalError = Object.assign(
-      new Error("SENSITIVE_DB_CONNECTION_STRING_LEAK"),
-      { digest: "err_123" }
-    );
+    const internalError = Object.assign(new Error("SENSITIVE_DB_CONNECTION_STRING_LEAK"), {
+      digest: "err_123",
+    });
 
     render(<GlobalError error={internalError} reset={reset} />);
 
@@ -41,22 +40,17 @@ describe("Next.js App Router Error Boundaries & 404 Page", () => {
     fireEvent.click(screen.getByRole("button", { name: /Retry Workspace/i }));
     expect(reset).toHaveBeenCalledTimes(1);
 
-    expect(screen.getByRole("link", { name: /Back to Overview/i })).toHaveAttribute(
-      "href",
-      "/"
-    );
+    expect(screen.getByRole("link", { name: /Back to Overview/i })).toHaveAttribute("href", "/");
   });
 
   it("renders NotFound 404 page with navigation links back to / and /assistant", () => {
     render(<NotFound />);
 
     expect(screen.getByRole("heading", { name: /Page Not Found/i })).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /Open Air Quality Assistant/i })
-    ).toHaveAttribute("href", "/assistant");
-    expect(screen.getByRole("link", { name: /Return Home/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Open Air Quality Assistant/i })).toHaveAttribute(
       "href",
-      "/"
+      "/assistant"
     );
+    expect(screen.getByRole("link", { name: /Return Home/i })).toHaveAttribute("href", "/");
   });
 });

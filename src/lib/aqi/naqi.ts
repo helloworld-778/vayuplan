@@ -151,8 +151,7 @@ export function calculatePollutantSubIndex(
     const inBracket = i === 0 ? cp >= 0 && cp <= bpHi : cp > bpLo && cp <= bpHi;
 
     if (inBracket) {
-      const subIndex =
-        ((iHi - iLo) / (bpHi - bpLo)) * (cp - bpLo) + iLo;
+      const subIndex = ((iHi - iLo) / (bpHi - bpLo)) * (cp - bpLo) + iLo;
       return Math.min(500, Math.max(0, Math.round(subIndex)));
     }
   }
@@ -188,14 +187,7 @@ export interface NaqiCalculationResult {
  */
 export function calculateNaqi(readings: PollutantReadings): NaqiCalculationResult {
   const subIndices: Partial<Record<keyof PollutantReadings, number>> = {};
-  const pollutants: (keyof PollutantReadings)[] = [
-    "pm25",
-    "pm10",
-    "no2",
-    "o3",
-    "so2",
-    "co",
-  ];
+  const pollutants: (keyof PollutantReadings)[] = ["pm25", "pm10", "no2", "o3", "so2", "co"];
 
   let maxSubIndex = -1;
   let dominant: keyof PollutantReadings | null = null;
@@ -227,8 +219,7 @@ export function calculateNaqi(readings: PollutantReadings): NaqiCalculationResul
     };
   }
 
-  const hasParticulate =
-    subIndices.pm25 !== undefined || subIndices.pm10 !== undefined;
+  const hasParticulate = subIndices.pm25 !== undefined || subIndices.pm10 !== undefined;
   const meetsCpcbMinimum = validCount >= 3 && hasParticulate;
 
   return {

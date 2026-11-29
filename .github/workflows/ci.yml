@@ -8,7 +8,7 @@ on:
 
 jobs:
   verify:
-    name: Typecheck, Lint, Test & Build
+    name: Format, Typecheck, Lint, Coverage & Build
     runs-on: ubuntu-latest
 
     steps:
@@ -24,14 +24,17 @@ jobs:
       - name: Install Clean Dependencies
         run: npm ci
 
+      - name: Prettier Format Verification
+        run: npm run format:check
+
       - name: TypeScript Strict Verification
         run: npm run typecheck
 
       - name: ESLint Code Quality Scan
         run: npm run lint
 
-      - name: Vitest Unit & Accessibility Test Suite
-        run: npm test
+      - name: Vitest Suite & V8 Coverage
+        run: npm run test:coverage
 
       - name: Turbopack Production Build
         run: npm run build

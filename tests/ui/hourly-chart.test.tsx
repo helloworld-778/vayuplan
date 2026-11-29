@@ -71,7 +71,9 @@ describe("HourlyExposureChart Component", () => {
         pm25: i % 24 >= 14 && i % 24 <= 15 ? 38 : 165,
         pm10: 210,
         estimatedNaqi: i % 24 >= 14 && i % 24 <= 15 ? 64 : 335,
-        category: (i % 24 >= 14 && i % 24 <= 15 ? "Satisfactory" : "Very Poor") as HourlyAirPoint["category"],
+        category: (i % 24 >= 14 && i % 24 <= 15
+          ? "Satisfactory"
+          : "Very Poor") as HourlyAirPoint["category"],
       };
     });
 
@@ -137,13 +139,7 @@ describe("HourlyExposureChart Component", () => {
 
   it("supports keyboard scrubbing with ArrowRight, ArrowLeft, End, Home, and Escape", async () => {
     const forecast = createMockForecast(24, () => 60);
-    render(
-      <HourlyExposureChart
-        hourlyForecast={forecast}
-        bestWindow={null}
-        worstWindow={null}
-      />
-    );
+    render(<HourlyExposureChart hourlyForecast={forecast} bestWindow={null} worstWindow={null} />);
 
     const scrubber = screen.getByRole("group", {
       name: /Interactive diurnal air quality scrubber/i,
@@ -169,14 +165,12 @@ describe("HourlyExposureChart Component", () => {
 
   it("handles empty forecast [] safely without throwing or rendering NaN", () => {
     const { container } = render(
-      <HourlyExposureChart
-        hourlyForecast={[]}
-        bestWindow={null}
-        worstWindow={null}
-      />
+      <HourlyExposureChart hourlyForecast={[]} bestWindow={null} worstWindow={null} />
     );
 
-    expect(screen.getAllByText(/No hourly forecast data available/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/No hourly forecast data available/i).length).toBeGreaterThanOrEqual(
+      1
+    );
     expect(container.innerHTML).not.toContain("NaN");
   });
 
@@ -192,11 +186,7 @@ describe("HourlyExposureChart Component", () => {
     ];
 
     const { container } = render(
-      <HourlyExposureChart
-        hourlyForecast={singlePoint}
-        bestWindow={null}
-        worstWindow={null}
-      />
+      <HourlyExposureChart hourlyForecast={singlePoint} bestWindow={null} worstWindow={null} />
     );
 
     const svg = screen.getByRole("img", { name: /diurnal hourly air quality curve/i });
@@ -211,11 +201,7 @@ describe("HourlyExposureChart Component", () => {
     const flatForecast = createMockForecast(24, () => 40);
 
     const { container } = render(
-      <HourlyExposureChart
-        hourlyForecast={flatForecast}
-        bestWindow={null}
-        worstWindow={null}
-      />
+      <HourlyExposureChart hourlyForecast={flatForecast} bestWindow={null} worstWindow={null} />
     );
 
     const svg = screen.getByRole("img", { name: /diurnal hourly air quality curve/i });
@@ -229,19 +215,13 @@ describe("HourlyExposureChart Component", () => {
   it("shows hourly PM2.5 slope rate in tooltip, renders edge-clamped quartile X-ticks, and preserves touch selection on pointerLeave", async () => {
     const rampForecast = createMockForecast(24, (i) => 40 + i * 6);
     const { container } = render(
-      <HourlyExposureChart
-        hourlyForecast={rampForecast}
-        bestWindow={null}
-        worstWindow={null}
-      />
+      <HourlyExposureChart hourlyForecast={rampForecast} bestWindow={null} worstWindow={null} />
     );
 
     const hit2 = screen.getByTestId("hour-hit-2");
     fireEvent.pointerEnter(hit2);
     expect(screen.getByTestId("chart-floating-tooltip")).toBeInTheDocument();
-    expect(screen.getByTestId("chart-tooltip-slope")).toHaveTextContent(
-      "+6.0 µg/m³/hr · Rising"
-    );
+    expect(screen.getByTestId("chart-tooltip-slope")).toHaveTextContent("+6.0 µg/m³/hr · Rising");
 
     // First and last quartile DOM X-ticks are anchored cleanly at edges
     const firstTick = container.querySelector('span[style*="left: 0%"]');

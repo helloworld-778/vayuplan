@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ResolvedLocation } from "@/types/air-quality";
 import { extractApiError } from "@/lib/http/fetch-json";
+import { logger } from "@/lib/security/logger";
 
 /**
  * Curated Indian metropolitan hubs displayed in quick location selectors.
@@ -88,10 +89,9 @@ export function useLocationSearch({
     const timer = setTimeout(async () => {
       setIsSearching(true);
       try {
-        const res = await fetch(
-          `/api/locations?q=${encodeURIComponent(query.trim())}`,
-          { signal: controller.signal }
-        );
+        const res = await fetch(`/api/locations?q=${encodeURIComponent(query.trim())}`, {
+          signal: controller.signal,
+        });
         if (res.ok) {
           const data: { results?: ResolvedLocation[] } = await res.json();
           setSuggestions(data.results || []);
@@ -100,7 +100,10 @@ export function useLocationSearch({
         }
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
-          console.warn("Location search failed:", err);
+          logger.warn("[VayuPlan Locations]", {
+            action: "search",
+            error: err,
+          });
         }
       } finally {
         setIsSearching(false);

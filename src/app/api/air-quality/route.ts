@@ -13,6 +13,11 @@ const AirQualityParamsSchema = z.object({
   country: z.string().max(100).optional(),
 });
 
+/**
+ * `GET /api/air-quality`
+ * Resolves verified Indian coordinates into a 24-hour rolling CPCB NAQI + 48-hour forecast
+ * snapshot by merging WAQI ground monitors with Open-Meteo CAMS atmospheric modeling.
+ */
 export async function GET(req: NextRequest) {
   const clientIp = getClientIp(req);
   const rateLimit = checkRateLimit(`aq_${clientIp}`, 30, 60000);

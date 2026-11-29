@@ -2,27 +2,15 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import {
-  Sparkles,
-  Cpu,
-  Clock,
-  TrainFront,
-  Home,
-  ArrowUpRight,
-  MessageSquare,
-  AlertCircle,
-  RefreshCw,
-} from "lucide-react";
-import {
-  AirQualitySnapshot,
-  AssistantPlanResponse,
-  HouseholdProfile,
-} from "@/types/air-quality";
+import { Sparkles, Cpu, MessageSquare, AlertCircle, RefreshCw } from "lucide-react";
+import { AirQualitySnapshot, AssistantPlanResponse, HouseholdProfile } from "@/types/air-quality";
 import { ComputedAnalytics } from "@/lib/ai/types";
+import { AnalyticalTabKey, BriefImpactCards } from "@/components/brief/BriefImpactCards";
 
-export type AnalyticalTabKey = "routine" | "commute" | "indoor";
+export type { AnalyticalTabKey };
 
-interface TodaysSmartBriefProps {
+/** Props for the prioritized Today's Smart Brief executive synthesis section. */
+export interface TodaysSmartBriefProps {
   snapshot: AirQualitySnapshot;
   profile: HouseholdProfile;
   plan: AssistantPlanResponse | null;
@@ -43,6 +31,10 @@ function conciseSummary(raw: string): string {
   return sentences.slice(0, 3).join(" ");
 }
 
+/**
+ * Displays the AI-synthesized or fallback executive brief, transparent engine provenance badge,
+ * direct Copilot drill-in trigger, and 3 prioritized exposure/commute/indoor jump cards.
+ */
 export function TodaysSmartBrief({
   snapshot,
   profile,
@@ -82,24 +74,19 @@ export function TodaysSmartBrief({
         className="bg-surface border border-danger rounded-xl p-6 elevation-1 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-sm text-danger"
       >
         <div className="flex items-start gap-2.5">
-          <AlertCircle
-            className="w-5 h-5 text-danger-icon shrink-0 mt-0.5"
-            aria-hidden="true"
-          />
+          <AlertCircle className="w-5 h-5 text-danger-icon shrink-0 mt-0.5" aria-hidden="true" />
           <div>
             <h2 className="font-display text-base font-semibold text-ink">
               Smart Brief Unavailable
             </h2>
-            <p className="mt-1 text-xs text-danger leading-relaxed">
-              {planError}
-            </p>
+            <p className="mt-1 text-xs text-danger leading-relaxed">{planError}</p>
           </div>
         </div>
         {onRetryPlan && (
           <button
             type="button"
             onClick={onRetryPlan}
-            className="w-fit inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-lg bg-danger-surface border border-danger hover:border-obsidian text-danger text-xs font-semibold transition-colors shrink-0"
+            className="w-fit inline-flex items-center gap-1.5 px-4 min-h-11 rounded-lg bg-danger-surface border border-danger hover:border-obsidian text-danger text-xs font-semibold transition-colors shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Retry Plan Synthesis</span>
@@ -120,7 +107,7 @@ export function TodaysSmartBrief({
           <button
             type="button"
             onClick={onRetryPlan}
-            className="w-fit inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-lg border border-control bg-surface text-ink text-xs font-semibold hover:border-accent transition-colors"
+            className="w-fit inline-flex items-center gap-1.5 px-4 min-h-11 rounded-lg border border-control bg-surface text-ink text-xs font-semibold hover:border-accent transition-colors"
           >
             <RefreshCw className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
             <span>Generate Brief</span>
@@ -147,23 +134,21 @@ export function TodaysSmartBrief({
         commuteImpact.recommendedAlternative.monthlyCo2SavedKg
       } kg CO₂/mo`
     : profile.currentCommuteMode === "work_from_home"
-    ? "0 g Transit CO₂"
-    : `-${commuteImpact.maskUpgradeImpact.percentSaved}% Dose`;
+      ? "0 g Transit CO₂"
+      : `-${commuteImpact.maskUpgradeImpact.percentSaved}% Dose`;
 
   const transitDetail = commuteImpact.recommendedAlternative
     ? `Shift to ${commuteImpact.recommendedAlternative.label} (${commuteImpact.recommendedAlternative.deltaInhaledPm25Percent}% dose)`
     : profile.currentCommuteMode === "work_from_home"
-    ? "Remote work active today"
-    : "Upgrading to fitted N95";
+      ? "Remote work active today"
+      : "Upgrading to fitted N95";
 
   const indoorImpactMetric =
     indoorAir.ventilationDirective === "OPEN_WINDOWS"
       ? "Open Windows"
       : indoorAir.ventilationDirective === "BRIEF_VENTILATION"
-      ? "Brief 15m Airing"
-      : "Seal Windows";
-
-  const indoorDetail = `Est. ${indoorAir.estimatedIndoorPm25} µg/m³ indoor`;
+        ? "Brief 15m Airing"
+        : "Seal Windows";
 
   const handleAskAboutBrief = () => {
     const cleanPersona = profile.persona.replaceAll("_", " ");
@@ -177,7 +162,6 @@ export function TodaysSmartBrief({
       aria-label="Today's Smart Brief"
       className="bg-surface border border-subtle rounded-xl elevation-1 overflow-hidden"
     >
-      {/* Subtle Pine-Teal Top Structural Accent */}
       <div aria-hidden="true" className="h-0.5 bg-accent" />
 
       <div className="p-5 sm:p-6 space-y-4">
@@ -206,9 +190,7 @@ export function TodaysSmartBrief({
                 <span className="sr-only">
                   {" "}
                   — Rule-based backup guidance active while live Gemini synthesis is unavailable
-                  {plan.fallbackReason
-                    ? ` (${plan.fallbackReason.replaceAll("_", " ")})`
-                    : ""}.
+                  {plan.fallbackReason ? ` (${plan.fallbackReason.replaceAll("_", " ")})` : ""}.
                 </span>
               </span>
             )}
@@ -218,7 +200,7 @@ export function TodaysSmartBrief({
             whileTap={{ scale: 0.98 }}
             type="button"
             onClick={handleAskAboutBrief}
-            className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-lg bg-accent-wash hover:bg-accent text-accent hover:text-white border border-accent text-xs font-semibold transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-4 min-h-11 rounded-lg bg-accent-wash hover:bg-accent text-accent hover:text-white border border-accent text-xs font-semibold transition-colors shrink-0"
           >
             <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Ask Copilot about this brief</span>
@@ -235,86 +217,15 @@ export function TodaysSmartBrief({
           {conciseSummary(plan.summary)}
         </p>
 
-        {/* Top 3 Prioritized Impact Jump Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-          <motion.button
-            whileTap={{ scale: 0.98 }}
-            type="button"
-            onClick={() => onJumpToTab("routine")}
-            className="min-w-0 text-left rounded-lg border border-control bg-subtle hover:bg-accent-wash hover:border-accent hover:-translate-y-0.5 hover:shadow-level-2 p-3.5 min-h-[44px] transition-all duration-150 flex flex-col justify-between gap-2 group"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted group-hover:text-accent">
-                <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>Best Outdoor Window</span>
-              </span>
-              <ArrowUpRight
-                className="w-3.5 h-3.5 text-ink-muted group-hover:text-accent shrink-0"
-                aria-hidden="true"
-              />
-            </div>
-            <div>
-              <div className="font-mono tabular-nums text-base font-bold text-ink">
-                {outdoorImpactMetric}
-              </div>
-              <div className="text-xs tabular-nums text-ink-secondary mt-0.5 leading-snug">
-                {outdoorDetail}
-              </div>
-            </div>
-          </motion.button>
-
-          <motion.button
-            whileTap={{ scale: 0.98 }}
-            type="button"
-            onClick={() => onJumpToTab("commute")}
-            className="min-w-0 text-left rounded-lg border border-control bg-subtle hover:bg-accent-wash hover:border-accent hover:-translate-y-0.5 hover:shadow-level-2 p-3.5 min-h-[44px] transition-all duration-150 flex flex-col justify-between gap-2 group"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted group-hover:text-accent">
-                <TrainFront className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>Best Transit Switch</span>
-              </span>
-              <ArrowUpRight
-                className="w-3.5 h-3.5 text-ink-muted group-hover:text-accent shrink-0"
-                aria-hidden="true"
-              />
-            </div>
-            <div>
-              <div className="font-mono tabular-nums text-base font-bold text-success">
-                {transitImpactMetric}
-              </div>
-              <div className="text-xs tabular-nums text-ink-secondary mt-0.5 leading-snug">
-                {transitDetail}
-              </div>
-            </div>
-          </motion.button>
-
-          <motion.button
-            whileTap={{ scale: 0.98 }}
-            type="button"
-            onClick={() => onJumpToTab("indoor")}
-            className="min-w-0 text-left rounded-lg border border-control bg-subtle hover:bg-accent-wash hover:border-accent hover:-translate-y-0.5 hover:shadow-level-2 p-3.5 min-h-[44px] transition-all duration-150 flex flex-col justify-between gap-2 group"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted group-hover:text-accent">
-                <Home className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>Indoor Ventilation Directive</span>
-              </span>
-              <ArrowUpRight
-                className="w-3.5 h-3.5 text-ink-muted group-hover:text-accent shrink-0"
-                aria-hidden="true"
-              />
-            </div>
-            <div>
-              <div className="font-display text-base font-bold text-ink">
-                {indoorImpactMetric}
-              </div>
-              <div className="text-xs tabular-nums text-ink-secondary mt-0.5 leading-snug">
-                {indoorDetail}
-              </div>
-            </div>
-          </motion.button>
-        </div>
+        <BriefImpactCards
+          outdoorImpactMetric={outdoorImpactMetric}
+          outdoorDetail={outdoorDetail}
+          transitImpactMetric={transitImpactMetric}
+          transitDetail={transitDetail}
+          indoorImpactMetric={indoorImpactMetric}
+          indoorDetail={`Est. ${indoorAir.estimatedIndoorPm25} µg/m³ indoor`}
+          onJumpToTab={onJumpToTab}
+        />
       </div>
     </section>
   );

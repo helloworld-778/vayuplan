@@ -43,11 +43,8 @@ export function buildDeterministicPlan(
   }
 
   const commuteLabel =
-    ENUM_HUMAN_LABELS[profile.currentCommuteMode] ||
-    profile.currentCommuteMode.replace("_", " ");
-  const personaLabel =
-    ENUM_HUMAN_LABELS[profile.persona] ||
-    profile.persona.replace(/_/g, " ");
+    ENUM_HUMAN_LABELS[profile.currentCommuteMode] || profile.currentCommuteMode.replace("_", " ");
+  const personaLabel = ENUM_HUMAN_LABELS[profile.persona] || profile.persona.replace(/_/g, " ");
 
   // Morning Commute Action
   if (commuteImpact.maskUpgradeImpact.percentSaved > 0) {
@@ -100,7 +97,8 @@ export function buildDeterministicPlan(
     afternoonRecs.push({
       title: "Brief Natural Home Ventilation",
       timeframe: `${ventWin.startHour.toString().padStart(2, "0")}:00 – ${ventWin.endHour.toString().padStart(2, "0")}:00`,
-      action: "Open cross-windows for a controlled 15–20 minute air exchange to flush indoor CO2 and stale volatile compounds.",
+      action:
+        "Open cross-windows for a controlled 15–20 minute air exchange to flush indoor CO2 and stale volatile compounds.",
       whyMechanism: `Outdoor NAQI is currently ${ventWin.avgNaqi} (${ventWin.category}), low enough for safe air exchange without elevating particulate burden.`,
       directImpact: "Restores indoor oxygen levels without significant dust infiltration.",
       effortLevel: "zero_cost",
@@ -109,7 +107,8 @@ export function buildDeterministicPlan(
     afternoonRecs.push({
       title: "Keep Windows Sealed Through Afternoon",
       timeframe: "12:00 – 17:00 PM",
-      action: "Maintain sealed windows despite bright sunshine. Outdoor particulate concentration remains above safe ventilation limits.",
+      action:
+        "Maintain sealed windows despite bright sunshine. Outdoor particulate concentration remains above safe ventilation limits.",
       whyMechanism: exposureWindows.ventilationReason,
       directImpact: `Prevents outdoor PM2.5 (${snapshot.pollutants.pm25 || 0} µg/m³) from infiltrating indoor living spaces.`,
       effortLevel: "zero_cost",
@@ -124,10 +123,12 @@ export function buildDeterministicPlan(
     eveningRecs.push({
       title: "Evening Inversion Lockdown & Masked Return",
       timeframe: "17:30 – 21:00 PM",
-      action: "Ensure your respirator is worn during evening return transit. Seal all balcony doors and windows before sunset.",
+      action:
+        "Ensure your respirator is worn during evening return transit. Seal all balcony doors and windows before sunset.",
       whyMechanism:
         "Rapid post-sunset radiative ground cooling triggers secondary thermal inversion and traps evening rush-hour emissions near the surface.",
-      directImpact: "Prevents exposure to evening peak smog and seals indoor sanctuary before nightfall.",
+      directImpact:
+        "Prevents exposure to evening peak smog and seals indoor sanctuary before nightfall.",
       effortLevel: "zero_cost",
     });
   }
@@ -161,8 +162,8 @@ export function buildDeterministicPlan(
         intervention.id === "add_purifier"
           ? "moderate"
           : intervention.id === "seal_windows"
-          ? "zero_cost"
-          : "zero_cost",
+            ? "zero_cost"
+            : "zero_cost",
     });
   }
 
@@ -179,8 +180,8 @@ export function buildDeterministicPlan(
         alt.mode === "metro_transit"
           ? "Metro trains operate in filtered, climate-controlled corridors with 0.50x microenvironment exposure and 83% lower emissions per passenger-km."
           : alt.mode === "work_from_home"
-          ? "Eliminating transit altogether completely eliminates commute inhalation and greenhouse footprint."
-          : "Shared transit significantly lowers per-capita emissions while maintaining cabin filtration.",
+            ? "Eliminating transit altogether completely eliminates commute inhalation and greenhouse footprint."
+            : "Shared transit significantly lowers per-capita emissions while maintaining cabin filtration.",
       directImpact: `Saves ${alt.monthlyCo2SavedKg} kg of CO2 and ${alt.monthlyPm25SavedGrams} g of tailpipe PM2.5 every month (22 workdays).`,
       effortLevel: alt.mode === "work_from_home" ? "zero_cost" : "low_cost",
     });

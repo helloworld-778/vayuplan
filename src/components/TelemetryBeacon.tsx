@@ -18,10 +18,7 @@ function resolveBeaconState({
   isLoading,
   isReady,
   category,
-}: Pick<
-  TelemetryBeaconProps,
-  "isActive" | "isLoading" | "isReady" | "category"
->): BeaconState {
+}: Pick<TelemetryBeaconProps, "isActive" | "isLoading" | "isReady" | "category">): BeaconState {
   if (!isActive) return "inactive";
   if (isLoading || !isReady || !category) return "loading";
   if (category === "Good" || category === "Satisfactory") return "good";
@@ -72,13 +69,12 @@ export function TelemetryBeacon({
     state === "good"
       ? "bg-led-good"
       : state === "moderate"
-      ? "bg-led-moderate"
-      : onDarkSurface
-      ? "bg-led-poor-dark"
-      : "bg-led-poor";
+        ? "bg-led-moderate"
+        : onDarkSurface
+          ? "bg-led-poor-dark"
+          : "bg-led-poor";
 
-  const ringAnimationClass =
-    state === "poor" ? "vayu-sonar-alert" : "vayu-sonar-calm";
+  const ringAnimationClass = state === "poor" ? "vayu-sonar-alert" : "vayu-sonar-calm";
 
   return (
     <span
@@ -86,9 +82,7 @@ export function TelemetryBeacon({
       data-beacon-state={state}
       className={`relative inline-flex items-center justify-center w-2.5 h-2.5 shrink-0 ${className}`}
     >
-      <span
-        className={`absolute inset-0 rounded-full ${dotClass} ${ringAnimationClass}`}
-      />
+      <span className={`absolute inset-0 rounded-full ${dotClass} ${ringAnimationClass}`} />
       <span className={`relative w-2 h-2 rounded-full ${dotClass}`} />
     </span>
   );

@@ -30,8 +30,7 @@ export function CommuteComparisonTable({
   selectedMode,
   onSelectMode,
 }: CommuteComparisonTableProps) {
-  const currentModeMetric =
-    modes.find((m) => m.mode === currentCommuteMode) ?? modes[0];
+  const currentModeMetric = modes.find((m) => m.mode === currentCommuteMode) ?? modes[0];
   const activePreviewMode =
     modes.find((m) => m.mode === selectedMode) ??
     modes.find((m) => m.mode === recommendedMode) ??
@@ -55,8 +54,8 @@ export function CommuteComparisonTable({
             Indian Urban Transit Modes Compared
           </h3>
           <p className="text-xs text-ink-muted mt-0.5 font-mono tabular-nums">
-            Round-trip: {roundTripKm} km · Ambient PM2.5: {outdoorPm25.toFixed(1)} µg/m³ · Click
-            any row to compare
+            Round-trip: {roundTripKm} km · Ambient PM2.5: {outdoorPm25.toFixed(1)} µg/m³ · Click any
+            row to compare
           </p>
         </div>
         <span className="sm:hidden text-xs text-ink-muted">Scroll table right →</span>
@@ -88,8 +87,8 @@ export function CommuteComparisonTable({
                     previewDoseDeltaPct < 0
                       ? "text-success font-semibold"
                       : previewDoseDeltaPct > 0
-                      ? "text-danger font-semibold"
-                      : "text-ink-muted"
+                        ? "text-danger font-semibold"
+                        : "text-ink-muted"
                   }
                 >
                   {previewDoseDeltaPct > 0 ? "+" : ""}
@@ -117,7 +116,10 @@ export function CommuteComparisonTable({
               <motion.div
                 initial={false}
                 animate={{
-                  scaleX: Math.min(1, Math.max(0.04, activePreviewMode.inhaledPm25Ug / maxModePm25)),
+                  scaleX: Math.min(
+                    1,
+                    Math.max(0.04, activePreviewMode.inhaledPm25Ug / maxModePm25)
+                  ),
                 }}
                 transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
                 style={{ transformOrigin: "left" }}
@@ -131,9 +133,10 @@ export function CommuteComparisonTable({
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full text-xs text-left min-w-[620px]">
+        <table className="w-full text-xs text-left min-w-155">
           <caption className="sr-only">
-            Comparison of 6 Indian urban commute modes across travel time, inhaled PM2.5 dose, daily CO2, and monthly CO2 delta
+            Comparison of 6 Indian urban commute modes across travel time, inhaled PM2.5 dose, daily
+            CO2, and monthly CO2 delta
           </caption>
           <thead className="bg-subtle border-b border-subtle text-ink-muted font-semibold">
             <tr>
@@ -168,10 +171,10 @@ export function CommuteComparisonTable({
               const rowBgClass = isPreviewSelected
                 ? "bg-accent-wash"
                 : isAlternative
-                ? "bg-success-surface"
-                : isCurrent
-                ? "bg-canvas"
-                : "bg-surface";
+                  ? "bg-success-surface"
+                  : isCurrent
+                    ? "bg-canvas"
+                    : "bg-surface";
 
               return (
                 <tr
@@ -181,10 +184,10 @@ export function CommuteComparisonTable({
                     isPreviewSelected
                       ? "bg-accent-wash"
                       : isAlternative
-                      ? "bg-success-surface"
-                      : isCurrent
-                      ? "bg-canvas"
-                      : "hover:bg-canvas"
+                        ? "bg-success-surface"
+                        : isCurrent
+                          ? "bg-canvas"
+                          : "hover:bg-canvas"
                   }`}
                 >
                   <td
@@ -197,7 +200,7 @@ export function CommuteComparisonTable({
                         e.stopPropagation();
                         onSelectMode(m.mode);
                       }}
-                      className="w-full min-h-[44px] flex items-center gap-2 text-left rounded-md focus-visible:outline-2 focus-visible:outline-accent"
+                      className="w-full min-h-11 flex items-center gap-2 text-left rounded-md focus-visible:outline-2 focus-visible:outline-accent"
                     >
                       <EnvironmentalBadgeIcon
                         kind={m.mode}

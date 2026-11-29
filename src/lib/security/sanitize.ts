@@ -3,10 +3,7 @@
  * Strips dangerous control characters, trims whitespace, and limits length.
  */
 
-export function sanitizeString(
-  input: unknown,
-  maxLength: number = 500
-): string {
+export function sanitizeString(input: unknown, maxLength: number = 500): string {
   if (typeof input !== "string") {
     return "";
   }

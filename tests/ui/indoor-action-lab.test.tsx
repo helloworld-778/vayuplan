@@ -61,15 +61,18 @@ const createMockAnalytics = (directive: "SEAL_WINDOWS" | "OPEN_WINDOWS"): Comput
     bestOutdoorWindow: null,
     worstSmogWindow: null,
     pm25ReductionPercent: 30,
-    bestVentilationWindow: directive === "OPEN_WINDOWS" ? {
-      startTimeIso: "2026-11-20T13:00:00Z",
-      endTimeIso: "2026-11-20T15:00:00Z",
-      startHour: 13,
-      endHour: 15,
-      avgPm25: 35,
-      avgNaqi: 75,
-      category: "Satisfactory",
-    } : null,
+    bestVentilationWindow:
+      directive === "OPEN_WINDOWS"
+        ? {
+            startTimeIso: "2026-11-20T13:00:00Z",
+            endTimeIso: "2026-11-20T15:00:00Z",
+            startHour: 13,
+            endHour: 15,
+            avgPm25: 35,
+            avgNaqi: 75,
+            category: "Satisfactory",
+          }
+        : null,
     ventilationReason: directive === "OPEN_WINDOWS" ? "Clean solar window" : "Heavy ambient smog",
     forecastCount: 24,
   },
@@ -104,7 +107,8 @@ const createMockAnalytics = (directive: "SEAL_WINDOWS" | "OPEN_WINDOWS"): Comput
         projectedIndoorPm25: 12.0,
         percentReduction: 79,
         pm25SavedUgM3: 45.0,
-        explanation: "Extinguishing smoldering combustion eliminates 45 µg/m³ of internal emission.",
+        explanation:
+          "Extinguishing smoldering combustion eliminates 45 µg/m³ of internal emission.",
       },
     ],
   },

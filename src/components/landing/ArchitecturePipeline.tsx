@@ -54,16 +54,17 @@ export function ArchitecturePipeline() {
       aria-labelledby="architecture-heading"
       className="bg-obsidian text-ink-on-dark border-y border-dark py-16 lg:py-20"
     >
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-360 px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
           <h2
             id="architecture-heading"
-            className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-ink-on-dark"
+            className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-ink-on-dark"
           >
             Grounded pipeline built for live resilience
           </h2>
           <p className="mt-3 text-base leading-relaxed text-ink-on-dark-muted">
-            Physics calculates first, Gemini synthesizes household routines, and deterministic plans cover API surges.
+            Physics calculates first, Gemini synthesizes household routines, and deterministic plans
+            cover API surges.
           </p>
         </div>
 

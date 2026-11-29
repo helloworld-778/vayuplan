@@ -95,11 +95,7 @@ export function TypingDotsIndicator({
           {[0, 1, 2].map((idx) => (
             <motion.span
               key={idx}
-              animate={
-                shouldReduceMotion
-                  ? undefined
-                  : { y: [0, -3, 0], opacity: [0.45, 1, 0.45] }
-              }
+              animate={shouldReduceMotion ? undefined : { y: [0, -3, 0], opacity: [0.45, 1, 0.45] }}
               transition={
                 shouldReduceMotion
                   ? undefined
@@ -141,10 +137,7 @@ export interface ChatMessageItemProps {
  * Renders a user bubble or a structured assistant response with source badge
  * (Gemini AI vs Deterministic Physics Fallback) and cited live telemetry chips.
  */
-export function ChatMessageItem({
-  message: m,
-  shouldReduceMotion,
-}: ChatMessageItemProps) {
+export function ChatMessageItem({ message: m, shouldReduceMotion }: ChatMessageItemProps) {
   return (
     <motion.div
       initial={
@@ -165,7 +158,7 @@ export function ChatMessageItem({
       className={`flex flex-col ${m.sender === "user" ? "items-end" : "items-start"}`}
     >
       {m.sender === "user" ? (
-        <div className="max-w-[88%] rounded-2xl rounded-br-sm bg-obsidian text-ink-on-dark px-4 py-2.5 text-sm leading-relaxed break-words selection:bg-accent-on-dark selection:text-obsidian">
+        <div className="max-w-[88%] rounded-2xl rounded-br-sm bg-obsidian text-ink-on-dark px-4 py-2.5 text-sm leading-relaxed wrap-break-word selection:bg-accent-on-dark selection:text-obsidian">
           {m.text}
         </div>
       ) : (
@@ -200,7 +193,7 @@ export function ChatMessageItem({
             </span>
           </div>
 
-          <div className="text-sm leading-relaxed text-ink break-words">
+          <div className="text-sm leading-relaxed text-ink wrap-break-word">
             <FormattedMessageText text={m.text} />
           </div>
 

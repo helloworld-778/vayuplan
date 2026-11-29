@@ -11,13 +11,7 @@ import {
 } from "@/lib/household-options";
 import { EnvironmentalBadgeIcon } from "@/components/EnvironmentalBadgeIcon";
 import { HouseholdDrawerFields } from "@/components/household/HouseholdDrawerFields";
-import {
-  SlidersHorizontal,
-  HeartPulse,
-  Check,
-  RotateCcw,
-  ChevronDown,
-} from "lucide-react";
+import { SlidersHorizontal, HeartPulse, Check, RotateCcw, ChevronDown } from "lucide-react";
 
 /** Props for the collapsible zero-reflow household exposure context control bar. */
 export interface HouseholdProfilerProps {
@@ -46,10 +40,7 @@ export function HouseholdProfiler({
     setHasChanges(false);
   }, [profile]);
 
-  const updateDraft = <K extends keyof HouseholdProfile>(
-    field: K,
-    value: HouseholdProfile[K]
-  ) => {
+  const updateDraft = <K extends keyof HouseholdProfile>(field: K, value: HouseholdProfile[K]) => {
     setDraft((prev) => ({ ...prev, [field]: value }));
     setHasChanges(true);
   };
@@ -84,10 +75,7 @@ export function HouseholdProfiler({
   };
 
   const personaLabel = getHouseholdOptionLabel(HOUSEHOLD_PERSONAS, draft.persona);
-  const commuteLabel = getHouseholdOptionLabel(
-    COMMUTE_MODE_OPTIONS,
-    draft.currentCommuteMode
-  );
+  const commuteLabel = getHouseholdOptionLabel(COMMUTE_MODE_OPTIONS, draft.currentCommuteMode);
   const maskLabel = getHouseholdOptionLabel(MASK_OPTIONS, draft.maskType);
 
   return (
@@ -99,10 +87,7 @@ export function HouseholdProfiler({
       <div className="px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink mr-1 shrink-0">
-            <SlidersHorizontal
-              className="w-3.5 h-3.5 text-ink-secondary"
-              aria-hidden="true"
-            />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-ink-secondary" aria-hidden="true" />
             <span>Context</span>
           </span>
 
@@ -140,8 +125,8 @@ export function HouseholdProfiler({
                 draft.windowsState === "sealed"
                   ? "windows_sealed"
                   : draft.windowsState === "cracked"
-                  ? "windows_cracked"
-                  : "windows_open"
+                    ? "windows_cracked"
+                    : "windows_open"
               }
               tone={draft.windowsState === "sealed" ? "accent" : "default"}
               size="xs"
@@ -173,7 +158,7 @@ export function HouseholdProfiler({
                 whileTap={{ scale: 0.98 }}
                 type="button"
                 onClick={handleReset}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-ink px-3.5 min-h-[44px] rounded-lg border border-control bg-surface transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-ink px-3.5 min-h-11 rounded-lg border border-control bg-surface transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Reset</span>
@@ -184,7 +169,7 @@ export function HouseholdProfiler({
                 type="button"
                 onClick={handleApply}
                 disabled={isPlanLoading}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 min-h-[44px] rounded-lg bg-accent hover:bg-accent-hover text-white transition-colors disabled:opacity-55"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 min-h-11 rounded-lg bg-accent hover:bg-accent-hover text-white transition-colors disabled:opacity-55"
               >
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Apply Changes</span>
@@ -198,7 +183,7 @@ export function HouseholdProfiler({
             aria-expanded={isExpanded}
             aria-controls="household-context-drawer"
             onClick={() => setIsExpanded((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 min-h-[44px] rounded-lg border border-control bg-surface text-ink hover:border-accent transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 min-h-11 rounded-lg border border-control bg-surface text-ink hover:border-accent transition-colors"
           >
             <span>{isExpanded ? "Close" : "Edit Context"}</span>
             <ChevronDown

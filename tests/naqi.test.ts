@@ -1,9 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  calculatePollutantSubIndex,
-  calculateNaqi,
-  getNaqiCategory,
-} from "@/lib/aqi/naqi";
+import { calculatePollutantSubIndex, calculateNaqi, getNaqiCategory } from "@/lib/aqi/naqi";
 import { PollutantReadings } from "@/types/air-quality";
 
 describe("Official CPCB NAQI Calculator", () => {
@@ -119,7 +115,7 @@ describe("Official CPCB NAQI Calculator", () => {
       });
 
       it("calculates other CO breakpoints correctly", () => {
-        expect(calculatePollutantSubIndex("co", 1000)).toBe(50);   // 1.0 mg/m³
+        expect(calculatePollutantSubIndex("co", 1000)).toBe(50); // 1.0 mg/m³
         expect(calculatePollutantSubIndex("co", 10000)).toBe(200); // 10.0 mg/m³
         expect(calculatePollutantSubIndex("co", 17000)).toBe(300); // 17.0 mg/m³
         expect(calculatePollutantSubIndex("co", 34000)).toBe(400); // 34.0 mg/m³
@@ -152,7 +148,7 @@ describe("Official CPCB NAQI Calculator", () => {
       const readings: PollutantReadings = {
         pm25: 120, // sub-index: 300
         pm10: 100, // sub-index: 100
-        no2: 40,   // sub-index: 50
+        no2: 40, // sub-index: 50
         o3: null,
         co: null,
         so2: null,

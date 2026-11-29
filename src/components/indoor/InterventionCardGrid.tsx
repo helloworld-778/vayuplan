@@ -18,10 +18,7 @@ export interface InterventionCardGridProps {
  * Renders quantified physics-based home interventions alongside AI-synthesized
  * low-cost household clean-air protocols.
  */
-export function InterventionCardGrid({
-  interventions,
-  indoorHacks,
-}: InterventionCardGridProps) {
+export function InterventionCardGrid({ interventions, indoorHacks }: InterventionCardGridProps) {
   return (
     <>
       <section className="space-y-3">
@@ -41,21 +38,19 @@ export function InterventionCardGrid({
                       item.id.includes("purifier")
                         ? "purifier"
                         : item.id.includes("incense")
-                        ? "incense"
-                        : "windows_sealed"
+                          ? "incense"
+                          : "windows_sealed"
                     }
                     tone="accent"
                     size="xs"
                   />
-                  <h4 className="font-semibold text-ink text-sm text-balance">
-                    {item.title}
-                  </h4>
+                  <h4 className="font-semibold text-ink text-sm text-balance">{item.title}</h4>
                 </div>
                 <span
                   className={`inline-flex items-center gap-1 font-mono tabular-nums font-bold px-2 py-0.5 rounded border text-xs shrink-0 ${NAQI_THEMES.Good.badgeBg}`}
                 >
-                  <ArrowDownRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  -{item.percentReduction}%
+                  <ArrowDownRight className="w-3.5 h-3.5" aria-hidden="true" />-
+                  {item.percentReduction}%
                 </span>
               </div>
 

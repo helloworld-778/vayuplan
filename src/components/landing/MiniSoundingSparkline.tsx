@@ -48,36 +48,28 @@ export function MiniSoundingSparkline({
   const maxPm25 = Math.max(maxCityPm25 * 1.3, 15);
 
   const coords = points.map((p, idx) => {
-    const val =
-      typeof p.pm25 === "number" && isFinite(p.pm25) ? Math.max(0, p.pm25) : 0;
-    const x =
-      points.length > 1
-        ? padX + (idx / (points.length - 1)) * chartW
-        : padX + chartW / 2;
+    const val = typeof p.pm25 === "number" && isFinite(p.pm25) ? Math.max(0, p.pm25) : 0;
+    const x = points.length > 1 ? padX + (idx / (points.length - 1)) * chartW : padX + chartW / 2;
     const y = padY + chartH - (val / maxPm25) * chartH;
     return {
       x: isFinite(x) ? x : padX,
-      y: isFinite(y)
-        ? Math.max(padY, Math.min(padY + chartH, y))
-        : padY + chartH,
+      y: isFinite(y) ? Math.max(padY, Math.min(padY + chartH, y)) : padY + chartH,
     };
   });
 
   const linePath = buildMonotoneSplinePath(coords);
   const areaPath =
     coords.length > 1
-      ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(
-          padY + chartH
-        ).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padY + chartH).toFixed(1)} Z`
+      ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padY + chartH).toFixed(
+          1
+        )} L ${coords[0].x.toFixed(1)} ${(padY + chartH).toFixed(1)} Z`
       : "";
 
   let bestSpan: { x: number; w: number } | null = null;
   if (bestWindow && points.length > 1) {
     let startIdx = points.findIndex((p) => p.timeIso === bestWindow.startTimeIso);
     if (startIdx < 0) {
-      startIdx = points.findIndex(
-        (p) => parseHourFromIso(p.timeIso) === bestWindow.startHour
-      );
+      startIdx = points.findIndex((p) => parseHourFromIso(p.timeIso) === bestWindow.startHour);
     }
     if (startIdx >= 0 && coords[startIdx]) {
       const endIdx = Math.min(startIdx + 1, coords.length - 1);
@@ -144,9 +136,7 @@ export function MiniSoundingSparkline({
             initial={shouldReduceMotion ? false : { pathLength: 0 }}
             animate={{ pathLength: 1 }}
             transition={
-              shouldReduceMotion
-                ? { duration: 0 }
-                : { duration: 0.75, ease: [0.16, 1, 0.3, 1] }
+              shouldReduceMotion ? { duration: 0 } : { duration: 0.75, ease: [0.16, 1, 0.3, 1] }
             }
           />
         )}

@@ -38,12 +38,7 @@ export type EnvironmentalObjectKind =
   | "sanctuary";
 
 export type EnvironmentalBadgeTone =
-  | "default"
-  | "accent"
-  | "success"
-  | "warning"
-  | "danger"
-  | "dark";
+  "default" | "accent" | "success" | "warning" | "danger" | "dark";
 
 export interface EnvironmentalBadgeIconProps {
   kind: EnvironmentalObjectKind;
@@ -79,10 +74,7 @@ const SIZE_CLASSES: Record<NonNullable<EnvironmentalBadgeIconProps["size"]>, str
   lg: "w-10 h-10 rounded-xl",
 };
 
-const ICON_SIZE_CLASSES: Record<
-  NonNullable<EnvironmentalBadgeIconProps["size"]>,
-  string
-> = {
+const ICON_SIZE_CLASSES: Record<NonNullable<EnvironmentalBadgeIconProps["size"]>, string> = {
   xs: "w-3.5 h-3.5",
   sm: "w-4 h-4",
   md: "w-4 h-4",

@@ -1,9 +1,4 @@
-import {
-  CommuteMode,
-  MaskType,
-  PersonaType,
-  WindowsState,
-} from "@/types/air-quality";
+import { CommuteMode, MaskType, PersonaType, WindowsState } from "@/types/air-quality";
 
 export interface HouseholdOption<T extends string> {
   value: T;

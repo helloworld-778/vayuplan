@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { motion, useReducedMotion, useSpring, useTransform } from "framer-motion";
+import { useReducedMotion, useSpring, useTransform } from "framer-motion";
 import { HourlyAirPoint } from "@/types/air-quality";
 import { RollingWindow } from "@/lib/calculators/exposure-windows";
 import { NAQI_THEMES } from "@/lib/aqi/theme";
@@ -12,7 +12,10 @@ import {
   computeWindowSpan,
   getSafetyPostureLabel,
 } from "@/lib/charts/diurnal-geometry";
+import { HourlyChartSvg } from "@/components/chart/HourlyChartSvg";
 import { HourlyTooltipCard } from "@/components/chart/HourlyTooltipCard";
+import { HourlyXAxisTicks } from "@/components/chart/HourlyXAxisTicks";
+import { WindowBandBadges } from "@/components/chart/WindowBandBadges";
 
 /** Props for the interactive 24–36 hour diurnal PM2.5 exposure curve chart. */
 export interface HourlyExposureChartProps {
@@ -21,6 +24,7 @@ export interface HourlyExposureChartProps {
   worstWindow: RollingWindow | null;
 }
 
+const MAX_FORECAST_POINTS = 36;
 const { width, height, paddingX, paddingY, chartHeight } = DIURNAL_CHART_VIEWBOX;
 
 /**
@@ -37,7 +41,10 @@ export function HourlyExposureChart({
   const svgRef = useRef<SVGSVGElement>(null);
   const prevActiveIdxRef = useRef<number | null>(null);
 
-  const points = useMemo(() => (hourlyForecast || []).slice(0, 36), [hourlyForecast]);
+  const points = useMemo(
+    () => (hourlyForecast || []).slice(0, MAX_FORECAST_POINTS),
+    [hourlyForecast]
+  );
 
   const { coords, maxPm25, linePath, areaPath, columns, xTicks } = useMemo(
     () => computeDiurnalGeometry(points, DIURNAL_CHART_VIEWBOX),
@@ -94,11 +101,6 @@ export function HourlyExposureChart({
       </div>
     );
   }
-
-  const isBandClose =
-    bestSpan !== null &&
-    worstSpan !== null &&
-    Math.abs(bestSpan.centerPct - worstSpan.centerPct) < 34;
 
   const srSummary = `24-hour diurnal air quality forecast. Peak PM2.5 of ${maxPm25.toFixed(
     1
@@ -163,7 +165,6 @@ export function HourlyExposureChart({
           : ""}
       </div>
 
-      {/* Header & Legend */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
           <h3 className="font-display text-base font-semibold tracking-tight text-balance text-ink">
@@ -177,14 +178,14 @@ export function HourlyExposureChart({
         <div className="flex flex-wrap items-center gap-3 text-xs text-ink-secondary">
           <div className="inline-flex items-center gap-1.5">
             <span
-              className={`w-3 h-3 rounded-[2px] border ${NAQI_THEMES.Good.badgeBg}`}
+              className={`w-3 h-3 rounded-xs border ${NAQI_THEMES.Good.badgeBg}`}
               aria-hidden="true"
             />
             <span>Best 2h Window</span>
           </div>
           <div className="inline-flex items-center gap-1.5">
             <span
-              className={`w-3 h-3 rounded-[2px] border ${NAQI_THEMES["Very Poor"].badgeBg}`}
+              className={`w-3 h-3 rounded-xs border ${NAQI_THEMES["Very Poor"].badgeBg}`}
               aria-hidden="true"
             />
             <span>Peak Smog Window</span>
@@ -192,7 +193,6 @@ export function HourlyExposureChart({
         </div>
       </div>
 
-      {/* Interactive Chart Viewport with Legible HTML Axes & Window Pills */}
       <div
         role="group"
         tabIndex={0}
@@ -205,51 +205,7 @@ export function HourlyExposureChart({
         onPointerCancel={() => setActivePointIndex(null)}
         className="relative rounded-lg border border-subtle bg-canvas p-3 select-none"
       >
-        {(bestSpan || worstSpan) && (
-          <div
-            className={`flex flex-wrap items-center gap-2 mb-2.5 pl-10 sm:pl-0 sm:ml-10 sm:block sm:relative sm:mb-2 sm:transition-all sm:duration-150 ${
-              isBandClose ? "sm:h-14" : "sm:h-7"
-            }`}
-          >
-            {bestSpan && (
-              <div
-                data-testid="chart-best-2h-band"
-                style={
-                  {
-                    "--band-left": `clamp(14%, ${bestSpan.centerPct}%, 86%)`,
-                    "--band-top":
-                      isBandClose && worstSpan && bestSpan.centerPct > worstSpan.centerPct
-                        ? "28px"
-                        : "0px",
-                  } as React.CSSProperties
-                }
-                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-xs font-mono font-bold tracking-wide shadow-sm whitespace-nowrap sm:absolute sm:left-[var(--band-left)] sm:top-[var(--band-top)] sm:-translate-x-1/2 sm:transition-all sm:duration-150 ${NAQI_THEMES.Good.badgeBg}`}
-              >
-                <span>BEST 2H</span>
-                <span className="font-normal opacity-90">{bestSpan.labelHours}</span>
-              </div>
-            )}
-
-            {worstSpan && (
-              <div
-                data-testid="chart-peak-smog-band"
-                style={
-                  {
-                    "--band-left": `clamp(14%, ${worstSpan.centerPct}%, 86%)`,
-                    "--band-top":
-                      isBandClose && bestSpan && worstSpan.centerPct >= bestSpan.centerPct
-                        ? "28px"
-                        : "0px",
-                  } as React.CSSProperties
-                }
-                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-xs font-mono font-bold tracking-wide shadow-sm whitespace-nowrap sm:absolute sm:left-[var(--band-left)] sm:top-[var(--band-top)] sm:-translate-x-1/2 sm:transition-all sm:duration-150 ${NAQI_THEMES["Very Poor"].badgeBg}`}
-              >
-                <span>PEAK SMOG</span>
-                <span className="font-normal opacity-90">{worstSpan.labelHours}</span>
-              </div>
-            )}
-          </div>
-        )}
+        <WindowBandBadges bestSpan={bestSpan} worstSpan={worstSpan} />
 
         <div className="flex items-stretch gap-2">
           <div
@@ -262,237 +218,30 @@ export function HourlyExposureChart({
           </div>
 
           <div className="relative flex-1 min-w-0">
-            <div className="relative w-full h-44 sm:h-52">
-              <svg
-                ref={svgRef}
-                viewBox={`0 0 ${width} ${height}`}
-                className="w-full h-full block overflow-visible touch-pan-y"
-                preserveAspectRatio="none"
-                role="img"
-                aria-label="Diurnal hourly air quality curve"
-                onPointerDown={(e) => {
-                  try {
-                    e.currentTarget.setPointerCapture?.(e.pointerId);
-                  } catch {
-                    // Ignore synthetic test events without active pointerId
-                  }
-                  scrubFromClientX(e.clientX);
-                }}
-                onPointerMove={(e) => scrubFromClientX(e.clientX)}
-                onPointerUp={(e) => {
-                  try {
-                    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
-                      e.currentTarget.releasePointerCapture?.(e.pointerId);
-                    }
-                  } catch {
-                    // Ignore release edge cases
-                  }
-                }}
-              >
-                <defs>
-                  <linearGradient id="diurnalTealFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.18" />
-                    <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity="0.01" />
-                  </linearGradient>
-                </defs>
-
-                {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-                  const y = paddingY + chartHeight * (1 - ratio);
-                  return (
-                    <line
-                      key={ratio}
-                      x1={paddingX}
-                      y1={y}
-                      x2={width - paddingX}
-                      y2={y}
-                      stroke={ratio === 0 ? "var(--border-control)" : "var(--border-subtle)"}
-                      strokeDasharray={ratio === 0 ? undefined : "3 3"}
-                      strokeWidth="1"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  );
-                })}
-
-                {worstSpan && (
-                  <g>
-                    <rect
-                      x={worstSpan.x}
-                      y={paddingY}
-                      width={worstSpan.width}
-                      height={chartHeight}
-                      fill="var(--chart-peak-fill)"
-                    />
-                    <line
-                      x1={worstSpan.x}
-                      y1={paddingY}
-                      x2={worstSpan.x + worstSpan.width}
-                      y2={paddingY}
-                      stroke={NAQI_THEMES["Very Poor"].accentColor}
-                      strokeWidth="2"
-                      strokeDasharray="4 3"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  </g>
-                )}
-
-                {bestSpan && (
-                  <g>
-                    <rect
-                      x={bestSpan.x}
-                      y={paddingY}
-                      width={bestSpan.width}
-                      height={chartHeight}
-                      fill="var(--chart-best-fill)"
-                    />
-                    <line
-                      x1={bestSpan.x}
-                      y1={paddingY}
-                      x2={bestSpan.x + bestSpan.width}
-                      y2={paddingY}
-                      stroke={NAQI_THEMES.Good.accentColor}
-                      strokeWidth="2"
-                      strokeDasharray="4 3"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  </g>
-                )}
-
-                {areaPath && <path d={areaPath} fill="url(#diurnalTealFill)" />}
-                <motion.path
-                  key={`${points[0]?.timeIso ?? "empty"}-${points.length}`}
-                  d={linePath}
-                  fill="none"
-                  stroke="var(--ink-primary)"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  vectorEffect="non-scaling-stroke"
-                  initial={shouldReduceMotion ? false : { pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={
-                    shouldReduceMotion
-                      ? { duration: 0 }
-                      : { duration: 0.75, ease: [0.16, 1, 0.3, 1] }
-                  }
-                />
-
-                {tangentData && (
-                  <line
-                    data-testid="chart-tangent-slope-segment"
-                    x1={tangentData.x1}
-                    y1={tangentData.y1}
-                    x2={tangentData.x2}
-                    y2={tangentData.y2}
-                    stroke={tangentData.strokeColor}
-                    strokeWidth="2.5"
-                    strokeDasharray="4 2.5"
-                    strokeLinecap="round"
-                    vectorEffect="non-scaling-stroke"
-                    className="pointer-events-none"
-                  />
-                )}
-
-                {activeCoord && (
-                  <g className="pointer-events-none">
-                    <motion.line
-                      x1={springX}
-                      y1={paddingY}
-                      x2={springX}
-                      y2={paddingY + chartHeight}
-                      stroke="var(--accent-primary)"
-                      strokeWidth="1.5"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                    <motion.line
-                      x1={paddingX}
-                      y1={springY}
-                      x2={springX}
-                      y2={springY}
-                      stroke="var(--border-control)"
-                      strokeWidth="1"
-                      strokeDasharray="3 3"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  </g>
-                )}
-
-                {coords.map((c, idx) => {
-                  const col = columns[idx];
-                  if (!col) return null;
-                  return (
-                    <rect
-                      key={`hit-${idx}`}
-                      data-testid={`hour-hit-${idx}`}
-                      x={col.x}
-                      y={paddingY}
-                      width={col.w}
-                      height={chartHeight}
-                      fill="transparent"
-                      className="cursor-crosshair"
-                      onPointerEnter={() => setActivePointIndex(idx)}
-                      onPointerMove={() => setActivePointIndex(idx)}
-                      onPointerDown={() => setActivePointIndex(idx)}
-                    />
-                  );
-                })}
-              </svg>
-
-              {coords.length === 1 && !activeCoord && (
-                <span
-                  aria-hidden="true"
-                  style={{
-                    left: `${(coords[0].x / width) * 100}%`,
-                    top: `${(coords[0].y / height) * 100}%`,
-                  }}
-                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-surface border-2 border-accent"
-                />
-              )}
-
-              {activeCoord && (
-                <motion.span
-                  aria-hidden="true"
-                  style={{
-                    left: dotLeftPct,
-                    top: dotTopPct,
-                  }}
-                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-surface border-2 border-accent flex items-center justify-center shadow-sm"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-                </motion.span>
-              )}
-            </div>
-
+            <HourlyChartSvg
+              svgRef={svgRef}
+              coords={coords}
+              columns={columns}
+              linePath={linePath}
+              areaPath={areaPath}
+              animationKey={`${points[0]?.timeIso ?? "empty"}-${points.length}`}
+              shouldReduceMotion={shouldReduceMotion}
+              bestSpan={bestSpan}
+              worstSpan={worstSpan}
+              tangentData={tangentData}
+              activeCoord={activeCoord}
+              springX={springX}
+              springY={springY}
+              dotLeftPct={dotLeftPct}
+              dotTopPct={dotTopPct}
+              onScrubClientX={scrubFromClientX}
+              onActivateIndex={setActivePointIndex}
+            />
             <HourlyTooltipCard activeCoord={activeCoord} chartWidth={width} />
           </div>
         </div>
 
-        <div
-          aria-hidden="true"
-          className="relative h-5 ml-10 mt-2 text-xs font-mono tabular-nums text-ink-muted"
-        >
-          {xTicks.map((tick, i) => {
-            const leftStyle = tick.isFirst
-              ? "0%"
-              : tick.isLast
-              ? "100%"
-              : `${tick.pct.toFixed(2)}%`;
-            const translateClass = tick.isFirst
-              ? "translate-x-0 text-left"
-              : tick.isLast
-              ? "-translate-x-full text-right"
-              : "-translate-x-1/2 text-center";
-
-            return (
-              <span
-                key={`x-tick-${i}-${tick.hour}`}
-                style={{ left: leftStyle }}
-                className={`absolute top-0 ${translateClass} whitespace-nowrap`}
-              >
-                {tick.hour.toString().padStart(2, "0")}:00
-              </span>
-            );
-          })}
-        </div>
+        <HourlyXAxisTicks xTicks={xTicks} />
       </div>
     </div>
   );

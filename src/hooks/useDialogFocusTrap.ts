@@ -52,8 +52,8 @@ export function useDialogFocusTrap({
       explicitTarget && document.contains(explicitTarget)
         ? explicitTarget
         : previousActiveRef.current && document.contains(previousActiveRef.current)
-        ? previousActiveRef.current
-        : null;
+          ? previousActiveRef.current
+          : null;
 
     if (target) {
       setTimeout(() => {
@@ -117,7 +117,14 @@ export function useDialogFocusTrap({
       window.removeEventListener("keydown", handleKeyDown);
       clearTimeout(timer);
     };
-  }, [isOpen, handleClose, initialFocusRef, initialFocusSelector, fallbackFocusDialog, focusDelayMs]);
+  }, [
+    isOpen,
+    handleClose,
+    initialFocusRef,
+    initialFocusSelector,
+    fallbackFocusDialog,
+    focusDelayMs,
+  ]);
 
   return { dialogRef, handleClose };
 }

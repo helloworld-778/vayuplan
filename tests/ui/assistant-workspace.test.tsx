@@ -236,13 +236,10 @@ describe("/assistant AI-First Split Cockpit", () => {
         });
       }
       if (url.startsWith("/api/assistant/plan")) {
-        return new Response(
-          JSON.stringify({ plan: mockPlan, analytics: mockAnalytics }),
-          {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          }
-        );
+        return new Response(JSON.stringify({ plan: mockPlan, analytics: mockAnalytics }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
       }
       return new Response(JSON.stringify({ results: [] }), { status: 200 });
     });
@@ -267,7 +264,9 @@ describe("/assistant AI-First Split Cockpit", () => {
 
     // Always-visible Smart Brief + persistent Copilot rail load cleanly
     await waitFor(() => {
-      expect(screen.getByText(/Morning PM2.5 in New Delhi sits in the Poor band/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Morning PM2.5 in New Delhi sits in the Poor band/i)
+      ).toBeInTheDocument();
     });
 
     const briefSection = screen.getByRole("region", { name: /today's smart brief/i });
@@ -297,7 +296,9 @@ describe("/assistant AI-First Split Cockpit", () => {
     });
 
     const presetsNav = screen.getByRole("navigation", { name: /quick city and persona presets/i });
-    const activePresetBtn = within(presetsNav).getByRole("button", { name: /Delhi Corporate Commuter/i });
+    const activePresetBtn = within(presetsNav).getByRole("button", {
+      name: /Delhi Corporate Commuter/i,
+    });
     expect(activePresetBtn).toHaveAttribute("aria-pressed", "true");
 
     const combobox = screen.getByRole("combobox", { name: /search indian city/i });
@@ -348,7 +349,9 @@ describe("/assistant AI-First Split Cockpit", () => {
     // Triggering Ask Copilot about this brief populates the Copilot textarea composer
     fireEvent.click(screen.getByRole("button", { name: /ask copilot about this brief/i }));
     const copilotRail = screen.getByRole("complementary", { name: /ask vayuplan ai copilot/i });
-    const composer = within(copilotRail).getByLabelText(/ask vayuplan a question/i) as HTMLTextAreaElement;
+    const composer = within(copilotRail).getByLabelText(
+      /ask vayuplan a question/i
+    ) as HTMLTextAreaElement;
     expect(composer.value).toContain("New Delhi");
   });
 
@@ -372,7 +375,9 @@ describe("/assistant AI-First Split Cockpit", () => {
 
     fireEvent.keyDown(window, { key: "Escape" });
     await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: /ask vayuplan ai copilot/i })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("dialog", { name: /ask vayuplan ai copilot/i })
+      ).not.toBeInTheDocument();
     });
     expect(backgroundShell).not.toHaveAttribute("inert");
   });
@@ -410,7 +415,10 @@ describe("/assistant AI-First Split Cockpit", () => {
       }
       if (url.startsWith("/api/assistant/plan")) {
         const body = JSON.stringify({ plan: mockPlan, analytics: mockAnalytics });
-        if (url.includes("plan") && fetchMock.mock.calls.some(([u]) => String(u).includes("Bengaluru"))) {
+        if (
+          url.includes("plan") &&
+          fetchMock.mock.calls.some(([u]) => String(u).includes("Bengaluru"))
+        ) {
           return deferredPlanPromise;
         }
         return new Response(body, {
@@ -426,7 +434,10 @@ describe("/assistant AI-First Split Cockpit", () => {
     const presetsNav = screen.getByRole("navigation", { name: /quick city and persona presets/i });
     const delhiBtn = within(presetsNav).getByRole("button", { name: /Delhi Corporate Commuter/i });
     await waitFor(() => {
-      expect(delhiBtn.querySelector("[data-beacon-state]")).toHaveAttribute("data-beacon-state", "poor");
+      expect(delhiBtn.querySelector("[data-beacon-state]")).toHaveAttribute(
+        "data-beacon-state",
+        "poor"
+      );
     });
 
     const blrBtn = within(presetsNav).getByRole("button", { name: /Bengaluru Student Athlete/i });
@@ -438,7 +449,10 @@ describe("/assistant AI-First Split Cockpit", () => {
         screen.getByRole("heading", { level: 1, name: /Bengaluru, Karnataka/i })
       ).toBeInTheDocument();
     });
-    expect(blrBtn.querySelector("[data-beacon-state]")).toHaveAttribute("data-beacon-state", "loading");
+    expect(blrBtn.querySelector("[data-beacon-state]")).toHaveAttribute(
+      "data-beacon-state",
+      "loading"
+    );
 
     // Resolve plan fetch -> beacon settles to emerald "good"
     resolveDeferredPlan(
@@ -449,7 +463,10 @@ describe("/assistant AI-First Split Cockpit", () => {
     );
 
     await waitFor(() => {
-      expect(blrBtn.querySelector("[data-beacon-state]")).toHaveAttribute("data-beacon-state", "good");
+      expect(blrBtn.querySelector("[data-beacon-state]")).toHaveAttribute(
+        "data-beacon-state",
+        "good"
+      );
     });
   });
 
@@ -486,10 +503,10 @@ describe("/assistant AI-First Split Cockpit", () => {
         });
       }
       if (url.startsWith("/api/assistant/plan")) {
-        return new Response(
-          JSON.stringify({ plan: mockPlan, analytics: mockAnalytics }),
-          { status: 200, headers: { "Content-Type": "application/json" } }
-        );
+        return new Response(JSON.stringify({ plan: mockPlan, analytics: mockAnalytics }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
       }
       return new Response(JSON.stringify({ results: [] }), { status: 200 });
     });
@@ -521,8 +538,8 @@ describe("/assistant AI-First Split Cockpit", () => {
     expect(backgroundShell).toHaveAttribute("aria-hidden", "true");
 
     const closeBtn = within(dialog).getByRole("button", { name: /close location chooser/i });
-    expect(closeBtn.className).toContain("min-w-[44px]");
-    expect(closeBtn.className).toContain("min-h-[44px]");
+    expect(closeBtn.className).toContain("min-w-11");
+    expect(closeBtn.className).toContain("min-h-11");
 
     // Combobox ARIA wiring in modal search
     const modalCombobox = within(dialog).getByRole("combobox", { name: /search indian city/i });
@@ -541,7 +558,9 @@ describe("/assistant AI-First Split Cockpit", () => {
     // Escape closes modal, clears inert, and restores focus to Cities trigger
     fireEvent.keyDown(window, { key: "Escape" });
     await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: /select city or district/i })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("dialog", { name: /select city or district/i })
+      ).not.toBeInTheDocument();
     });
     expect(backgroundShell).not.toHaveAttribute("inert");
     await waitFor(() => {

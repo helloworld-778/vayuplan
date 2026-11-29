@@ -8,6 +8,7 @@
 import { z } from "zod";
 import { ResolvedLocation, ResolvedLocationSchema } from "@/types/air-quality";
 import { MemoryCache } from "@/lib/security/cache";
+import { logger } from "@/lib/security/logger";
 import { sanitizeString } from "@/lib/security/sanitize";
 
 // 1 hour cache for geocoding results
@@ -33,9 +34,7 @@ const OpenMeteoResponseSchema = z.object({
 /**
  * Searches for Indian cities, towns, or districts using Open-Meteo.
  */
-export async function searchIndianLocations(
-  query: string
-): Promise<ResolvedLocation[]> {
+export async function searchIndianLocations(query: string): Promise<ResolvedLocation[]> {
   const sanitizedQuery = sanitizeString(query, 100);
   if (!sanitizedQuery || sanitizedQuery.length < 2) {
     return [];
@@ -90,7 +89,11 @@ export async function searchIndianLocations(
     return resolved;
   } catch (err) {
     // Non-blocking fallback: return empty list on network error or timeout
-    console.warn(`[searchIndianLocations] Geocoding lookup failed for query "${sanitizedQuery}":`, (err as Error).message);
+    logger.warn("[VayuPlan Geocode]", {
+      action: "searchIndianLocations",
+      query: sanitizedQuery,
+      error: err,
+    });
     return [];
   }
 }
@@ -124,10 +127,7 @@ const NominatimResponseSchema = z.object({
  * Reverse geocodes latitude & longitude coordinates into an Indian location.
  * Validates India bounding box and gracefully falls back to coordinate label if Nominatim is rate-limited.
  */
-export async function reverseGeocodeIndia(
-  lat: number,
-  lon: number
-): Promise<ResolvedLocation> {
+export async function reverseGeocodeIndia(lat: number, lon: number): Promise<ResolvedLocation> {
   if (typeof lat !== "number" || typeof lon !== "number" || isNaN(lat) || isNaN(lon)) {
     throw new Error("Invalid coordinate numbers provided for reverse geocoding.");
   }
@@ -202,7 +202,12 @@ export async function reverseGeocodeIndia(
     return resolved;
   } catch (err) {
     // Graceful fallback to coordinate name
-    console.warn(`[reverseGeocodeIndia] Reverse lookup failed for (${lat}, ${lon}):`, (err as Error).message);
+    logger.warn("[VayuPlan Geocode]", {
+      action: "reverseGeocodeIndia",
+      lat,
+      lon,
+      error: err,
+    });
     reverseGeocodeCache.set(cacheKey, fallbackLocation);
     return fallbackLocation;
   }

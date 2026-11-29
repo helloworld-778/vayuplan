@@ -68,9 +68,7 @@ describe("ParticulateCanvas Component", () => {
   it("pauses requestAnimationFrame when scrolled offscreen or tab is hidden", () => {
     const callbacks: Array<(entries: IntersectionObserverEntry[]) => void> = [];
     const cancelSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
-    const rafSpy = vi
-      .spyOn(window, "requestAnimationFrame")
-      .mockImplementation(() => 42);
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 42);
 
     vi.stubGlobal(
       "IntersectionObserver",

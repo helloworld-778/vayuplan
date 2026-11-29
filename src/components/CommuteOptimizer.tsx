@@ -34,12 +34,7 @@ const MASK_DISPLAY: Record<MaskType, string> = {
  * Evaluates daily inhaled particulate dose, N95 respirator savings, high-smog active transit
  * hazard advisories, 6-mode transit trade-offs, and AI-recommended sustainable commutes.
  */
-export function CommuteOptimizer({
-  snapshot,
-  profile,
-  plan,
-  analytics,
-}: CommuteOptimizerProps) {
+export function CommuteOptimizer({ snapshot, profile, plan, analytics }: CommuteOptimizerProps) {
   const { commuteImpact } = analytics;
   const isHighSmog = snapshot.naqi > 200;
   const [selectedMode, setSelectedMode] = useState<CommuteMode | null>(null);
@@ -160,14 +155,10 @@ export function CommuteOptimizer({
           role="alert"
           className="p-4 rounded-xl border border-danger bg-danger-surface text-danger text-xs flex items-start gap-3"
         >
-          <AlertTriangle
-            className="w-5 h-5 text-danger-icon shrink-0 mt-0.5"
-            aria-hidden="true"
-          />
+          <AlertTriangle className="w-5 h-5 text-danger-icon shrink-0 mt-0.5" aria-hidden="true" />
           <div>
             <span className="font-semibold block text-sm">
-              Critical Active Transit Safety Warning (NAQI: {snapshot.naqi} —{" "}
-              {snapshot.category})
+              Critical Active Transit Safety Warning (NAQI: {snapshot.naqi} — {snapshot.category})
             </span>
             <p className="mt-1 leading-relaxed">
               Walking or cycling in NAQI &gt; 200 dramatically multiplies inhaled particulate mass
@@ -201,9 +192,7 @@ export function CommuteOptimizer({
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <h4 className="font-semibold text-ink text-sm text-balance">
-                      {alt.title}
-                    </h4>
+                    <h4 className="font-semibold text-ink text-sm text-balance">{alt.title}</h4>
                     <span className="text-xs font-mono tabular-nums text-ink-muted">
                       {alt.timeframe}
                     </span>

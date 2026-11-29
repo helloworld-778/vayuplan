@@ -47,13 +47,10 @@ export const ParticulateCanvas: React.FC<ParticulateCanvasProps> = ({
     let isDisposed = false;
     let isReducedMotion = false;
     let isInView = true;
-    let isTabVisible =
-      typeof document !== "undefined" ? !document.hidden : true;
+    let isTabVisible = typeof document !== "undefined" ? !document.hidden : true;
 
     if (typeof window !== "undefined" && window.matchMedia) {
-      isReducedMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
+      isReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     }
 
     const rootStyles =
@@ -61,26 +58,10 @@ export const ParticulateCanvas: React.FC<ParticulateCanvasProps> = ({
         ? getComputedStyle(document.documentElement)
         : null;
 
-    const amberRgb = resolveRgbToken(
-      rootStyles,
-      "--particle-amber-rgb",
-      "245, 158, 11"
-    );
-    const slateRgb = resolveRgbToken(
-      rootStyles,
-      "--particle-slate-rgb",
-      "148, 163, 184"
-    );
-    const tealRgb = resolveRgbToken(
-      rootStyles,
-      "--particle-teal-rgb",
-      "45, 212, 191"
-    );
-    const hazeTintRgb = resolveRgbToken(
-      rootStyles,
-      "--particle-haze-tint-rgb",
-      "49, 26, 11"
-    );
+    const amberRgb = resolveRgbToken(rootStyles, "--particle-amber-rgb", "245, 158, 11");
+    const slateRgb = resolveRgbToken(rootStyles, "--particle-slate-rgb", "148, 163, 184");
+    const tealRgb = resolveRgbToken(rootStyles, "--particle-teal-rgb", "45, 212, 191");
+    const hazeTintRgb = resolveRgbToken(rootStyles, "--particle-haze-tint-rgb", "49, 26, 11");
 
     // Scale particle count from 14 (at PM2.5 <= 15) to 95 (at PM2.5 >= 350)
     const normalizedPm = Math.min(Math.max(pm25, 10), 400);
@@ -89,10 +70,7 @@ export const ParticulateCanvas: React.FC<ParticulateCanvasProps> = ({
     let width = (canvas.width = canvas.parentElement?.clientWidth || 300);
     let height = (canvas.height = canvas.parentElement?.clientHeight || 200);
 
-    const dpr =
-      typeof window !== "undefined"
-        ? Math.min(window.devicePixelRatio || 1, 2)
-        : 1;
+    const dpr = typeof window !== "undefined" ? Math.min(window.devicePixelRatio || 1, 2) : 1;
     canvas.width = width * dpr;
     canvas.height = height * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

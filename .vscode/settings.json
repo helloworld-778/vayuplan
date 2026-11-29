@@ -1,0 +1,20 @@
+{
+    "files.associations": {
+        "*.css": "tailwindcss"
+    },
+  "files.associations": {
+    "*.css": "tailwindcss"
+  },
+  "cSpell.words": [
+    "bengaluru",
+    "CPCB",
+    "genai",
+    "kolkata",
+    "microenvironment",
+    "NAQI",
+    "Sparkline",
+    "topbar",
+    "Vayu",
+    "VIEWBOX"
+  ]
+}

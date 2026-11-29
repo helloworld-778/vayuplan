@@ -38,23 +38,24 @@ export function ScenarioLaunchers() {
       aria-labelledby="scenarios-heading"
       className="bg-canvas py-16 lg:py-20"
     >
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-360 px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div className="max-w-2xl">
             <h2
               id="scenarios-heading"
-              className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-ink"
+              className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-ink"
             >
               Preconfigured urban household profiles
             </h2>
             <p className="mt-3 text-base leading-relaxed text-ink-secondary">
-              Launch an Indian household setup directly into the workspace with live station telemetry hydrated on load.
+              Launch an Indian household setup directly into the workspace with live station
+              telemetry hydrated on load.
             </p>
           </div>
 
           <Link
             href="/assistant"
-            className="inline-flex shrink-0 items-center gap-1.5 px-4 min-h-[44px] rounded-lg border border-control bg-surface text-sm font-semibold text-ink hover:border-accent hover:text-accent transition-colors"
+            className="inline-flex shrink-0 items-center gap-1.5 px-4 min-h-11 rounded-lg border border-control bg-surface text-sm font-semibold text-ink hover:border-accent hover:text-accent transition-colors"
           >
             <span>Configure custom profile</span>
             <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -72,7 +73,7 @@ export function ScenarioLaunchers() {
             <Link
               key={preset.id}
               href={`/assistant?preset=${encodeURIComponent(preset.id)}`}
-              className="group rounded-xl border border-subtle bg-surface p-6 elevation-1 hover:border-accent hover:-translate-y-0.5 active:scale-[0.99] hover:shadow-level-2 transition-all duration-150 flex flex-col justify-between gap-4 min-h-[44px]"
+              className="group rounded-xl border border-subtle bg-surface p-6 elevation-1 hover:border-accent hover:-translate-y-0.5 active:scale-[0.99] hover:shadow-level-2 transition-all duration-150 flex flex-col justify-between gap-4 min-h-11"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">

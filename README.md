@@ -1,192 +1,163 @@
-# VayuPlan — Pan-India Urban Air Quality & Low-Emission Assistant
+# VayuPlan — Urban Air Quality & Daily Routine Assistant for India
 
-> **Google Prompt Wars Challenge 6**  
-> An evidence-grounded civic instrument for Indian cities that transforms real-time atmospheric telemetry into actionable exposure-reduction routines, modal shift recommendations, and building envelope directives.
+[![License: MIT](https://img.shields.io/badge/License-MIT-teal.svg)](LICENSE)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-black)](package.json)
+[![TypeScript Strict](https://img.shields.io/badge/TypeScript-Strict-blue)](tsconfig.json)
+[![Vitest Coverage](https://img.shields.io/badge/Tested-Vitest%20%2B%20axe--core-green)](vitest.config.mts)
 
-[![CI](https://github.com/vayuplan/vayuplan/actions/workflows/ci.yml/badge.svg)](https://github.com/vayuplan/vayuplan/actions/workflows/ci.yml)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8_Strict-blue.svg)](https://www.typescriptlang.org/)
-[![Next.js](https://img.shields.io/badge/Next.js-16.4_Turbopack-black.svg)](https://nextjs.org/)
-[![Tests](https://img.shields.io/badge/Tests-119_Passed-brightgreen.svg)](https://vitest.dev/)
-[![A11y](https://img.shields.io/badge/WCAG-AA_Compliant-success.svg)](https://www.w3.org/WAI/WCAG21/quickref/)
+**Live App:** [https://vayuplan.vercel.app](https://vayuplan.vercel.app)
 
----
-
-## 1. Problem Statement & Core Pillars
-
-Indian urban centers face distinct atmospheric dynamics: seasonal winter thermal inversions trap surface particulate mass, high ambient dust loads elevate PM10, and high-density mixed traffic creates severe localized roadside plumes. Generic air quality apps display abstract numbers without contextualizing biological mechanisms or actionable interventions.
-
-VayuPlan addresses this challenge across **three core pillars**:
-
-1. **Daily Routine & Diurnal Exposure Optimization**: Analyzes 24–36 hour forecast curves to schedule daily activities around the cleanest solar boundary-layer windows (typically early afternoon) while strictly avoiding nocturnal and morning inversion peaks.
-2. **Low-Emission Commute Optimization**: Quantifies personal inhaled PM2.5 dose (µg) alongside carbon footprints across 6 Indian transit modes, recommending modal shifts and demonstrating the protection delta of N95 respirators over cloth masks.
-3. **Indoor Action Lab & Building Physics**: Estimates residential microenvironment infiltration based on window states (open, cracked, sealed), air purifier Clean Air Delivery Rate (CADR), and internal emission penalties (incense/agarbatti/cooking).
+VayuPlan translates live Indian air quality telemetry into clear, quantitative daily decisions for residents across India — **when to step outside**, **how to commute safely**, and **how to cut indoor PM2.5**. Rather than reporting abstract index numbers alone, every plan is computed first through deterministic exposure physics and grounded against CPCB NAQI methodology before optional AI narrative synthesis.
 
 ---
 
-## 2. System Architecture
+## Core Surfaces & User Flow
 
-VayuPlan enforces a zero-trust client boundary: all API keys and external queries remain strictly server-side.
+1. **Editorial Landing Page (`/`)**:
+   - Presents the core thesis, non-medical environmental risk disclaimer, 1-click live sounding switcher across major Indian cities (`New Delhi`, `Mumbai`, `Kolkata`, `Bengaluru`), architecture pipeline breakdown, and 4 scenario launchers into `/assistant`.
+2. **AI-First Split Cockpit Workspace (`/assistant`)**:
+   - **Telemetry Hero**: Official **24-hour rolling CPCB NAQI** (with radial gauge and CPCB category semantics), clearly separated **1-hour instantaneous spike NAQI**, dominant pollutant, station distance (Haversine km), data-delay detection, and per-pollutant provenance (`Ground Station` vs `CAMS Model`).
+   - **Household Context Bar (`HouseholdProfiler`)**: Configure persona (`Commuter`, `Family with kids`, `Senior citizen`, `Student athlete`), respiratory sensitivity, daily one-way distance, commute mode, mask type, window sealing state, purifier status, and indoor incense/solid-fuel combustion.
+   - **Analytical Tabs (`WorkspaceTabs`)**:
+     - **Daily Routine (`RoutinePlanner`)**: Interactive 24–36h IST diurnal PM2.5 curve with Best 2h Outdoor Window, Peak Smog Window, keyboard scrubber, and central-difference tangent slope (`HourlyExposureChart`), paired with daypart risk posture cards.
+     - **Commute Optimizer (`CommuteOptimizer`)**: Compares round-trip inhaled PM2.5 (`µg`), N95 upgrade savings, and monthly CO2 reductions across Indian transit modes.
+     - **Indoor Shield (`IndoorActionLab`)**: Interactive what-if envelope simulator paired with dual HTML5 `<canvas>` particulate fields (`ParticulateCanvas`) scaled to live outdoor and simulated indoor `µg/m³`.
+   - **Persistent Ask VayuPlan Copilot (`GroundedChat`)**: Right-hand sticky copilot (and accessible mobile drawer) answering household-specific follow-ups grounded strictly in verified telemetry metrics.
 
+---
+
+## Evaluator Scenario Presets
+
+Launch any preset directly from `/` or `/assistant?preset=<id>` (defined cleanly in `src/lib/presets.ts` with coordinates and household settings only — never hardcoded AQI numbers):
+
+| Preset ID           | Location             | Persona            | Household Configuration                                                      |
+| :------------------ | :------------------- | :----------------- | :--------------------------------------------------------------------------- |
+| `delhi-commuter`    | New Delhi, Delhi     | `commuter`         | 14 km `petrol_car`, `surgical` mask, cracked windows                         |
+| `mumbai-family`     | Mumbai, Maharashtra  | `family_with_kids` | 8 km `carpool`, respiratory sensitivity, HEPA purifier, daily incense        |
+| `kolkata-senior`    | Kolkata, West Bengal | `senior_citizen`   | `work_from_home` (`0 km`), asthma/sensitivity, open windows, evening incense |
+| `bengaluru-student` | Bengaluru, Karnataka | `student_athlete`  | 6 km `two_wheeler`, no mask, cracked windows                                 |
+
+---
+
+## Scientific Accuracy & Environmental Physics
+
+### 1. Official 24-Hour Rolling CPCB NAQI vs. 1-Hour Spike (`src/lib/aqi/`)
+
+- **Rolling CPCB Index (`naqi`)**: Computed across the trailing 24 hours for `PM2.5`, `PM10`, `NO2`, and `SO2`, plus trailing 8 hours for `CO` and `O3`, using CPCB linear interpolation breakpoints `[0, 500]`.
+- **1-Hour Spike Index (`instantaneousNaqi`)**: Computed separately from the current station/hourly concentration so short dust plumes are visible without misrepresenting a 1-hour reading as a 24-hour official CPCB average (`averagingBasis`).
+- **Fusion & Provenance**: Blends live WAQI CPCB/DPCC station measurements (`PM2.5` / `PM10`) with Open-Meteo `past_days=1&forecast_days=2` hourly history and CAMS regional gases, tagging each pollutant as `ground_station` or `cams_model`.
+
+### 2. Deterministic Calculators (`src/lib/calculators/`)
+
+- **Exposure Windows (`exposure-windows.ts`)**: Anchored to `Asia/Kolkata` (IST); identifies the cleanest continuous 2-hour daytime outdoor window (`06:00–20:00`), worst smog peak, and optimal cross-ventilation window.
+- **Commute Impact (`commute-impact.ts`, `commute-constants.ts`)**: Models cabin/road exposure factors (`petrol_car: 0.65x`, `carpool: 0.65x`, `two_wheeler: 1.35x`, `metro_transit: 0.50x`, `bicycle_walk: 1.15x`, `work_from_home: 0`), transit speed & station overhead (`metro_transit: 32 km/h + 0.25 hr` transfer), mask penetration (`none: 1.0`, `cloth: 0.75`, `surgical: 0.45`, `n95: 0.10`), and per-km CO2 savings.
+- **Indoor Filtration (`indoor-air.ts`, `indoor-constants.ts`)**: Models window infiltration (`open: 0.85`, `cracked: 0.60`, `sealed: 0.35`), HEPA capture reduction (`sealed: 0.65`, `cracked: 0.35`, `open: 0.10`), baseline household PM2.5 (`+10 µg/m³`), and indoor incense/solid-fuel emissions (`+45 µg/m³`).
+
+### 3. AI Model Cascade & Deterministic Fallback (`src/lib/ai/`)
+
+- Uses `@google/genai` with structured JSON schemas and system prompts grounded exclusively in verified telemetry and deterministic calculator outputs.
+- Cascades across `GEMINI_MODEL` (default `gemini-4-hydrogen`) followed by `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-3.6-flash`, and `gemini-3.1-flash-lite`.
+- On missing API keys, quota limits, timeouts, or schema errors, VayuPlan immediately serves `buildDeterministicPlan()` / deterministic Q&A without crashing or returning empty recommendations.
+
+---
+
+## API Endpoints
+
+| Route                 | Method | Rate Limit / Guardrails                                     | Responsibility                                                        |
+| :-------------------- | :----- | :---------------------------------------------------------- | :-------------------------------------------------------------------- |
+| `/api/locations`      | `GET`  | `40 req/min` per IP                                         | Forward city search (`?q=`) & India reverse geocode (`?lat=&lon=`)    |
+| `/api/air-quality`    | `GET`  | `30 req/min` per IP, `Lat 6–38°N / Lon 68–98°E`             | Fuses WAQI ground stations & Open-Meteo hourly history/forecast       |
+| `/api/assistant/plan` | `POST` | `12 req/min` per IP, `64 KB` JSON limit, `415`/`413` checks | Computes physics analytics & synthesizes structured daily action plan |
+| `/api/assistant/chat` | `POST` | `12 req/min` per IP, `64 KB` JSON limit, `415`/`413` checks | Answers user follow-ups grounded in live snapshot & physics metrics   |
+| `/api/health`         | `GET`  | Read-only status probe                                      | Reports runtime health and key configuration presence safely          |
+
+---
+
+## Project Structure
+
+```text
+src/
+├── app/
+│   ├── api/                 # 5 Route Handlers (air-quality, locations, assistant/plan, assistant/chat, health)
+│   ├── assistant/           # /assistant workspace page + segment error boundary
+│   ├── error.tsx            # App-wide accessible error boundary
+│   ├── not-found.tsx        # Accessible 404 recovery page
+│   ├── layout.tsx           # Fonts, MotionProvider, root metadata
+│   └── page.tsx             # Editorial landing page (/)
+├── components/
+│   ├── brief/               # BriefImpactCards
+│   ├── chart/               # HourlyChartSvg, HourlyTooltipCard, HourlyXAxisTicks, WindowBandBadges
+│   ├── chat/                # ChatComposer, ChatMessageItem, ChatStarterPrompts
+│   ├── commute/             # CommuteComparisonTable
+│   ├── household/           # HouseholdDrawerFields, IndoorEnvelopeSection
+│   ├── indoor/              # InterventionCardGrid, OutdoorIndoorLedger, ParticulateChamberPanel, ProjectedIndoorBar
+│   ├── landing/             # ArchitecturePipeline, HeroSection, LandingNav, LiveCitySoundingCard, ...
+│   ├── location/            # LocationResultList
+│   ├── routine/             # DaypartPostureGrid
+│   ├── telemetry/           # PollutantMatrix
+│   └── topbar/              # PresetQuickSwitcher, TopBarSearchBox
+├── hooks/                   # useAssistantWorkspace, useWorkspaceFetchers, useLocationSearch, ...
+├── lib/
+│   ├── ai/                  # gemini-assistant, gemini-cascade, gemini-prompts, fallback-plan
+│   ├── aqi/                 # fetch-air-quality, rolling-naqi, naqi, geocode, waqi-convert, theme
+│   ├── calculators/         # exposure-windows, commute-impact, indoor-air (+ constants & daypart helpers)
+│   ├── charts/              # diurnal-geometry, slope-geometry, spline-path
+│   ├── http/                # fetch-json
+│   ├── security/            # body-limit, cache, env, logger, rate-limit, sanitize
+│   └── workspace/           # hydration helpers
+└── types/                   # air-quality.ts & assistant.ts Zod schemas + interfaces
+tests/
+├── api/                     # Route handler integration & error/rate-limit tests
+├── hooks/                   # Custom React hooks, AbortController & focus-trap tests
+└── ui/                      # Component rendering, workspace interactions, and axe-core WCAG AA audits
 ```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                            CLIENT (Browser / Mobile)                         │
-│  - Warm Alabaster Daylight Theme (#F7F6F2) • JetBrains Mono Tabular Numerals│
-│  - WCAG AA CPCB Severity Encoding • Zero-Dependency Accessible SVG Curves   │
-│  - Debounced Indian Geocoding & HTML5 GPS Geolocation                       │
-└──────────────────────────────────────┬──────────────────────────────────────┘
-                                       │ HTTPS (JSON API)
-                                       ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                    NEXT.JS 16 APP ROUTER (Server-Side Engine)               │
-│                                                                             │
-│  ┌───────────────────────┐  ┌───────────────────────┐  ┌──────────────────┐ │
-│  │ In-Memory TTL Cache   │  │ Sliding Window        │  │ Input Sanitizer  │ │
-│  │ (Bounded LRU Evict)   │  │ Rate Limiter (IP)     │  │ & Security Envs  │ │
-│  └───────────────────────┘  └───────────────────────┘  └──────────────────┘ │
-│                                      │                                      │
-│        ┌─────────────────────────────┴─────────────────────────────┐        │
-│        ▼                                                           ▼        │
-│  ┌───────────────────────────────┐           ┌───────────────────────────┐  │
-│  │ Atmospheric Telemetry Client  │           │ Grounded AI Engine        │  │
-│  │  - Open-Meteo CAMS Forecast   │           │  - Gemini AI Orchestration│  │
-│  │  - WAQI Ground Station Cache  │           │  - Structured Zod Schema  │  │
-│  └───────────────┬───────────────┘           │  - Instant Math Fallback  │  │
-│                  │                           └─────────────┬─────────────┘  │
-│                  ▼                                         │                │
-│  ┌─────────────────────────────────────────────────────────┴─────────────┐  │
-│  │                STAGE 2 DETERMINISTIC ENVIRONMENTAL PHYSICS            │  │
-│  │  • Official Indian CPCB NAQI Multi-Pollutant Linear Interpolation     │  │
-│  │  • US EPA Sub-Index to Raw Concentration Inverse Interpolation        │  │
-│  │  • Commute Inhaled Mass Balance: Dose = C_eff * VentRate * Duration   │  │
-│  │  • Indoor Envelope Infiltration: C_in = (C_out * P_inf + S) * (1 - η) │  │
-│  │  • Diurnal Daypart & 2-Hour Rolling Ventilation Optimizer             │  │
-│  └───────────────────────────────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
 
 ---
 
-## 3. Scientific & Mathematical Methodology
-
-### 3.1 Official Indian CPCB NAQI Interpolation
-The Central Pollution Control Board (CPCB) calculates the National Air Quality Index (NAQI) using linear segmented interpolation across breakpoints:
-
-$$I_p = \frac{I_{\text{Hi}} - I_{\text{Lo}}}{\text{BP}_{\text{Hi}} - \text{BP}_{\text{Lo}}} \cdot (C_p - \text{BP}_{\text{Lo}}) + I_{\text{Lo}}$$
-
-- **Breakpoints**: PM2.5, PM10, NO₂, O₃, CO, and SO₂ breakpoints strictly follow CPCB standards.
-- **CO Conversion**: Carbon monoxide concentrations in $\mu\text{g/m}^3$ are converted to $\text{mg/m}^3$ ($C_{\text{CO}} / 1000$) before applying breakpoints.
-- **Aggregated Index**: The final NAQI is the maximum sub-index across all pollutants, provided CPCB minimum reporting criteria ($\ge 3$ pollutants including at least PM2.5 or PM10) are met.
-
-### 3.2 US EPA to Raw Concentration Inversion (WAQI)
-World Air Quality Index (WAQI) stations often report US EPA sub-indices rather than raw concentration. VayuPlan implements inverse piecewise linear interpolation to reconstruct raw $\mu\text{g/m}^3$ before calculating Indian CPCB NAQI scores.
-
-### 3.3 Commute Inhaled Particulate Dose
-Inhaled PM2.5 mass ($\mu\text{g}$) per round-trip is calculated based on transport microenvironments:
-
-$$\text{Dose} = C_{\text{ambient}} \cdot F_{\text{cabin}} \cdot \text{VentRate} \cdot T_{\text{commute}} \cdot P_{\text{mask}}$$
-
-| Commute Mode | Cabin Factor ($F_{\text{cabin}}$) | Vent Rate ($\text{m}^3\text{/hr}$) | Speed (km/h) |
-| :--- | :--- | :--- | :--- |
-| **Solo Car** | 0.50 (closed windows / recirc) | 0.72 | 24 |
-| **Two-Wheeler** | 1.00 (direct exhaust plume) | 1.08 | 30 |
-| **Metro Rail** | 0.35 (filtered underground/coach) | 0.78 | 33 |
-| **Carpool** | 0.50 (shared vehicle cabin) | 0.72 | 24 |
-| **Bicycle / Walk** | 1.00 (ambient street air) | 1.80 (elevated cardio) | 15 |
-| **Remote (WFH)** | 0.00 (zero street transit) | 0.60 | 0 |
-
-### 3.4 Indoor Envelope Infiltration & Microenvironment Mass Balance
-Steady-state indoor PM2.5 concentration is modeled using building physics:
-
-$$C_{\text{in}} = \left( C_{\text{out}} \cdot P_{\text{inf}} + S_{\text{internal}} \right) \cdot (1 - \eta_{\text{purifier}})$$
-
-- **Infiltration Factor ($P_{\text{inf}}$)**: Sealed windows ($0.35$), cracked windows ($0.60$), open windows ($0.85$).
-- **Internal Emissions ($S_{\text{internal}}$)**: Baseline metabolic load ($10\,\mu\text{g/m}^3$) + Incense/dhoop/agarbatti penalty ($+45\,\mu\text{g/m}^3$).
-- **Purifier Efficiency ($\eta_{\text{purifier}}$)**: In sealed room ($65\%$), in cracked room ($35\%$), in open room ($10\%$).
-
----
-
-## 4. Evaluator Quick-Test Guide (4 Live Presets)
-
-The application includes a prominent one-click preset strip for testing diverse geographic, meteorological, and lifestyle profiles across India:
-
-| Preset | Location | Persona | Profile Highlights | Testing Goal |
-| :--- | :--- | :--- | :--- | :--- |
-| **Delhi Corporate Commuter** | New Delhi | Commuter | 14 km petrol car, cracked windows, surgical mask | High traffic winter smog, arterial road emissions |
-| **Mumbai Coastal Family** | Mumbai | Family with Kids | 8 km carpool, coastal humidity, active prayer incense | Indoor vs outdoor balance, agarbatti penalty |
-| **Kolkata Homebound Senior** | Kolkata | Senior Citizen | 0 km (WFH), high respiratory sensitivity, open windows | Industrial particulate infiltration, cardiac safety |
-| **Bengaluru Student Athlete** | Bengaluru | Student Athlete | 10 km two-wheeler scooter, cloth mask | Heavy physical ventilation, direct roadway exposure |
-
----
-
-## 5. Security & Engineering Highlights
-
-- **Zero Client-Side Secrets**: All Gemini API keys, WAQI tokens, and geocoding credentials reside exclusively server-side. Bundle audits guarantee zero exposure to `process.env`.
-- **Content Security Policy (CSP)**: Hardened headers with `default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`, and `Strict-Transport-Security: max-age=63072000; includeSubDomains`.
-- **In-Memory Caching & Rate Limiting**: 15-minute TTL caching on air quality telemetry, 1-hour caching on geocoding queries, and IP-based sliding-window rate limiters across `/api/*`.
-- **Race Condition Protection**: All client queries use `AbortController` cancellation to eliminate race conditions during rapid city or preset switching.
-- **Accessibility & Contrast**: Built with WAI-ARIA `tablist` semantics, keyboard arrow navigation (`ArrowRight`, `ArrowLeft`, `Home`, `End`), screen reader announcements (`aria-live="polite"`), and WCAG AA contrast compliance across all 6 CPCB NAQI severity badges.
-- **Zero-Dependency Visualizations**: Interactive exposure curves render via pure SVG without external charting library bloat, ensuring ultra-fast load times.
-
----
-
-## 6. Local Development & Setup
+## Setup & Commands
 
 ### Prerequisites
-- Node.js 20 or 22
-- npm 10+
 
-### Setup Instructions
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/vayuplan/vayuplan.git
-   cd vayuplan
-   ```
+- Node.js `>= 20` and npm
 
-2. Install dependencies:
-   ```bash
-   npm ci
-   ```
+### Environment Variables
 
-3. Configure environment variables:
-   ```bash
-   cp .env.example .env.local
-   ```
-   Add your Gemini API key and optional WAQI token in `.env.local`:
-   ```ini
-   GEMINI_API_KEY=your_gemini_api_key_here
-   GEMINI_MODEL=gemini-4-hydrogen
-   WAQI_API_TOKEN=your_optional_waqi_token_here
-   ```
-   *(Note: If no API key is provided, VayuPlan automatically operates in Deterministic Physics Fallback mode without crashing).*
-
-4. Run the development server:
-   ```bash
-   npm run dev
-   ```
-   Open [http://localhost:3000](http://localhost:3000) in your browser.
-
----
-
-## 7. Quality & Verification Suite
-
-VayuPlan enforces rigorous quality standards across four verification gates:
+Copy `.env.example` to `.env.local` for local development (never prefix server secrets with `NEXT_PUBLIC_`):
 
 ```bash
-# 1. TypeScript Strict Verification (zero errors)
-npm run typecheck
+cp .env.example .env.local
+```
 
-# 2. ESLint Code Quality (zero errors, zero warnings)
-npm run lint
+```env
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-4-hydrogen
+WAQI_API_TOKEN=optional_waqi_station_token
+```
 
-# 3. Vitest Unit & Accessibility Suite (119 passing tests)
-npm test
+Without API keys, live Open-Meteo Indian telemetry still loads automatically and the deterministic physics engine powers recommendations seamlessly.
 
-# 4. Turbopack Production Compilation
-npm run build
+### Development & Verification
+
+```bash
+npm install
+npm run dev           # Start Next.js dev server on http://localhost:3000
+npm run format:check  # Check formatting with Prettier
+npm run typecheck     # Strict TypeScript verification
+npm run lint          # ESLint check across src/ and tests/
+npm run test:coverage # Vitest test suite with V8 coverage report
+npm run build         # Production Next.js build verification
 ```
 
 ---
 
-## 8. License
+## Engineering & Security Guarantees
 
-This project is licensed under the Apache 2.0 License.
+- **HTTP Hardening (`next.config.ts`)**: Content-Security-Policy, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Permissions-Policy`.
+- **Request Guards (`src/lib/security/`)**: Strict `64 KB` payload caps (`413`) and `application/json` validation (`415`) on all POST handlers, per-IP sliding-window rate limits, control-character sanitization, and automated API key/token log redaction.
+- **Accessibility**: Verified keyboard scrubbing, WAI-ARIA `tablist`/`dialog`/`combobox` semantics, inert background isolation on drawers/modals, `prefers-reduced-motion` compliance, `44px` minimum touch targets, and automated `axe-core` WCAG 2.1 AA testing.
+
+---
+
+## License
+
+Licensed under the [MIT License](LICENSE).

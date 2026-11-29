@@ -48,16 +48,14 @@ function invertEpaAqi(aqi: number, breakpoints: EpaBreakpoint[]): number {
     const inBracket = i === 0 ? aqi >= 0 && aqi <= iHi : aqi >= iLo && aqi <= iHi;
 
     if (inBracket) {
-      const concentration =
-        ((aqi - iLo) / (iHi - iLo)) * (cHi - cLo) + cLo;
+      const concentration = ((aqi - iLo) / (iHi - iLo)) * (cHi - cLo) + cLo;
       return Number(concentration.toFixed(1));
     }
   }
 
   // Beyond 500 AQI: linear extrapolation from the highest bracket
   const top = breakpoints[breakpoints.length - 1];
-  const extrapolated =
-    ((aqi - top.iLo) / (top.iHi - top.iLo)) * (top.cHi - top.cLo) + top.cLo;
+  const extrapolated = ((aqi - top.iLo) / (top.iHi - top.iLo)) * (top.cHi - top.cLo) + top.cLo;
   return Number(extrapolated.toFixed(1));
 }
 

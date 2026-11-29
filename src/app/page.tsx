@@ -18,7 +18,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="border-t border-subtle bg-surface">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="max-w-360 mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2.5 text-sm text-ink-secondary">
             <BrandLogo size="sm" decorative />
             <span className="font-display font-bold text-ink">VayuPlan</span>
@@ -31,7 +31,8 @@ export default function LandingPage() {
           </div>
 
           <p className="text-xs text-ink-muted">
-            Informational environmental guidance only—not medical advice, diagnosis, or clinical treatment.
+            Informational environmental guidance only—not medical advice, diagnosis, or clinical
+            treatment.
           </p>
         </div>
       </footer>

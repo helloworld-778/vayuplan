@@ -40,11 +40,30 @@ describe("Hourly Exposure Window Optimizer", () => {
 
       // 24 hours from 00:00 to 23:00
       const pm25Hourly = [
-        280, 310, 340, 360, 380, 350, // 00 - 05: Night severe
-        320, 290, 250, 210, 160, 110, // 06 - 11: Morning high smog clearing
-        75, 60, 55, 65, 80,           // 12 - 16: Afternoon cleanest solar window
-        140, 190, 230, 270, 300,      // 17 - 21: Evening traffic + inversion rebuild
-        320, 340                      // 22 - 23: Night severe
+        280,
+        310,
+        340,
+        360,
+        380,
+        350, // 00 - 05: Night severe
+        320,
+        290,
+        250,
+        210,
+        160,
+        110, // 06 - 11: Morning high smog clearing
+        75,
+        60,
+        55,
+        65,
+        80, // 12 - 16: Afternoon cleanest solar window
+        140,
+        190,
+        230,
+        270,
+        300, // 17 - 21: Evening traffic + inversion rebuild
+        320,
+        340, // 22 - 23: Night severe
       ];
 
       for (let h = 0; h < 24; h++) {
@@ -54,8 +73,18 @@ describe("Hourly Exposure Window Optimizer", () => {
           timeIso: `${baseDate}T${hourStr}:00:00+05:30`,
           pm25,
           pm10: pm25 * 1.6,
-          estimatedNaqi: pm25 > 250 ? 410 : pm25 > 120 ? 320 : pm25 > 90 ? 220 : pm25 > 60 ? 120 : 80,
-          category: pm25 > 250 ? "Severe" : pm25 > 120 ? "Very Poor" : pm25 > 90 ? "Poor" : pm25 > 60 ? "Moderate" : "Satisfactory",
+          estimatedNaqi:
+            pm25 > 250 ? 410 : pm25 > 120 ? 320 : pm25 > 90 ? 220 : pm25 > 60 ? 120 : 80,
+          category:
+            pm25 > 250
+              ? "Severe"
+              : pm25 > 120
+                ? "Very Poor"
+                : pm25 > 90
+                  ? "Poor"
+                  : pm25 > 60
+                    ? "Moderate"
+                    : "Satisfactory",
         });
       }
       return forecast;

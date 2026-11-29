@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { NextRequest } from "next/server";
 import { MemoryCache } from "@/lib/security/cache";
 import { SlidingWindowRateLimiter, getClientIp } from "@/lib/security/rate-limit";
 import { sanitizeString } from "@/lib/security/sanitize";
+import { MAX_JSON_BODY_BYTES, parseJsonBodyWithLimit } from "@/lib/security/body-limit";
 
 describe("Security & Caching Layer", () => {
   // ─── TTL Cache Tests ────────────────────────────────────────────────
@@ -151,6 +153,91 @@ describe("Security & Caching Layer", () => {
       expect(sanitizeString(undefined)).toBe("");
       expect(sanitizeString(12345)).toBe("");
       expect(sanitizeString({})).toBe("");
+    });
+  });
+
+  // ─── HTTP Body Limit & Content-Type Guard Tests ─────────────────────
+  describe("parseJsonBodyWithLimit", () => {
+    it("rejects non-JSON Content-Type with 415 Unsupported Media Type", async () => {
+      const req = new NextRequest("http://localhost:3000/api/assistant/plan", {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: '{"hello":"world"}',
+      });
+
+      const result = await parseJsonBodyWithLimit(req);
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.response.status).toBe(415);
+        const body = await result.response.json();
+        expect(body.code).toBe("UNSUPPORTED_MEDIA_TYPE");
+      }
+    });
+
+    it("rejects oversized Content-Length header with 413 Payload Too Large", async () => {
+      const req = new NextRequest("http://localhost:3000/api/assistant/plan", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Content-Length": String(MAX_JSON_BODY_BYTES + 128),
+        },
+        body: "{}",
+      });
+
+      const result = await parseJsonBodyWithLimit(req);
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.response.status).toBe(413);
+        const body = await result.response.json();
+        expect(body.code).toBe("PAYLOAD_TOO_LARGE");
+      }
+    });
+
+    it("rejects actual UTF-8 payloads larger than ceiling with 413", async () => {
+      const largePayload = JSON.stringify({ question: "x".repeat(256) });
+      const req = new NextRequest("http://localhost:3000/api/assistant/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: largePayload,
+      });
+
+      const result = await parseJsonBodyWithLimit(req, 128);
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.response.status).toBe(413);
+        const body = await result.response.json();
+        expect(body.code).toBe("PAYLOAD_TOO_LARGE");
+      }
+    });
+
+    it("returns 400 Invalid JSON for malformed JSON payloads", async () => {
+      const req = new NextRequest("http://localhost:3000/api/assistant/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/problem+json; charset=utf-8" },
+        body: "{broken-json:",
+      });
+
+      const result = await parseJsonBodyWithLimit(req);
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.response.status).toBe(400);
+        const body = await result.response.json();
+        expect(body.code).toBe("INVALID_JSON");
+      }
+    });
+
+    it("parses valid JSON within size limit cleanly", async () => {
+      const req = new NextRequest("http://localhost:3000/api/assistant/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        body: JSON.stringify({ question: "When can kids play outdoors?" }),
+      });
+
+      const result = await parseJsonBodyWithLimit(req);
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.data).toEqual({ question: "When can kids play outdoors?" });
+      }
     });
   });
 });

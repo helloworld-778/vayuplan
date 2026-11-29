@@ -1,6 +1,35 @@
+import React from "react";
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
+
+vi.mock("next/image", () => ({
+  default: function MockNextImage(
+    props: React.ImgHTMLAttributes<HTMLImageElement> & {
+      src: string | { src: string };
+      priority?: boolean;
+      fill?: boolean;
+      unoptimized?: boolean;
+      quality?: number;
+      placeholder?: string;
+      blurDataURL?: string;
+    }
+  ) {
+    const {
+      src,
+      alt = "",
+      priority: _priority,
+      fill: _fill,
+      unoptimized: _unoptimized,
+      quality: _quality,
+      placeholder: _placeholder,
+      blurDataURL: _blurDataURL,
+      ...rest
+    } = props;
+    const resolvedSrc = typeof src === "string" ? src : (src?.src ?? "");
+    return React.createElement("img", { src: resolvedSrc, alt, ...rest });
+  },
+}));
 
 // Mock browser APIs required by Framer Motion in JSDOM
 if (typeof window !== "undefined") {

@@ -9,6 +9,11 @@ const SearchQuerySchema = z.object({
   lon: z.coerce.number().min(-180).max(180).optional(),
 });
 
+/**
+ * `GET /api/locations`
+ * Supports forward Indian city search (`?q=...`) and GPS reverse geocoding (`?lat=...&lon=...`)
+ * protected by sliding-window rate limiting and Zod query validation.
+ */
 export async function GET(req: NextRequest) {
   const clientIp = getClientIp(req);
   const rateLimit = checkRateLimit(`loc_${clientIp}`, 40, 60000);

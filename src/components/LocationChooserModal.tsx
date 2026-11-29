@@ -2,19 +2,11 @@
 
 import React, { useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Search,
-  MapPin,
-  Navigation,
-  Loader2,
-  X,
-  Check,
-  AlertCircle,
-  Building2,
-} from "lucide-react";
+import { Search, Navigation, Loader2, X, AlertCircle, Building2 } from "lucide-react";
 import { ResolvedLocation } from "@/types/air-quality";
 import { CURATED_CITIES, useLocationSearch } from "@/hooks/useLocationSearch";
 import { useDialogFocusTrap } from "@/hooks/useDialogFocusTrap";
+import { LocationResultList } from "@/components/location/LocationResultList";
 
 export { CURATED_CITIES };
 
@@ -75,10 +67,12 @@ export function LocationChooserModal({
   }, [isOpen, resetSearch]);
 
   const isCurrent = (loc: ResolvedLocation) =>
-    currentLocation &&
-    (currentLocation.name.toLowerCase() === loc.name.toLowerCase() ||
-      (Math.abs(currentLocation.lat - loc.lat) < 0.05 &&
-        Math.abs(currentLocation.lon - loc.lon) < 0.05));
+    Boolean(
+      currentLocation &&
+      (currentLocation.name.toLowerCase() === loc.name.toLowerCase() ||
+        (Math.abs(currentLocation.lat - loc.lat) < 0.05 &&
+          Math.abs(currentLocation.lon - loc.lon) < 0.05))
+    );
 
   const showResults = query.trim().length >= 2 && suggestions.length > 0;
   const activeOptionId = showResults ? rawActiveOptionId : undefined;
@@ -92,7 +86,6 @@ export function LocationChooserModal({
           aria-labelledby="location-chooser-title"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
         >
-          {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -102,7 +95,6 @@ export function LocationChooserModal({
             className="fixed inset-0 bg-obsidian/70 backdrop-blur-sm"
           />
 
-          {/* Dialog Container */}
           <motion.div
             ref={dialogRef}
             initial={{ opacity: 0, scale: 0.96, y: 8 }}
@@ -111,7 +103,6 @@ export function LocationChooserModal({
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             className="relative w-full max-w-xl rounded-2xl bg-surface border border-control elevation-3 overflow-hidden shadow-2xl flex flex-col max-h-[85vh]"
           >
-            {/* Header */}
             <div className="px-5 py-4 border-b border-subtle flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="w-8 h-8 rounded-lg bg-accent-wash text-accent flex items-center justify-center">
@@ -134,13 +125,12 @@ export function LocationChooserModal({
                 type="button"
                 onClick={handleClose}
                 aria-label="Close location chooser"
-                className="min-w-[44px] min-h-[44px] rounded-lg border border-control flex items-center justify-center text-ink-secondary hover:text-ink hover:border-obsidian transition-colors"
+                className="min-w-11 min-h-11 rounded-lg border border-control flex items-center justify-center text-ink-secondary hover:text-ink hover:border-obsidian transition-colors"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
-            {/* Search & GPS Bar */}
             <div className="p-5 border-b border-subtle space-y-3">
               <div className="flex items-center gap-2">
                 <div className="relative flex-1">
@@ -161,7 +151,7 @@ export function LocationChooserModal({
                     onKeyDown={handleKeyDown}
                     placeholder="Search any Indian city, district, or pin (e.g. Pune, Patna)..."
                     aria-label="Search Indian city"
-                    className="w-full text-base sm:text-sm pl-10 pr-9 py-2.5 min-h-[44px] bg-subtle border border-control rounded-lg text-ink placeholder:text-ink-muted focus:bg-surface focus:border-accent transition-colors"
+                    className="w-full text-base sm:text-sm pl-10 pr-9 py-2.5 min-h-11 bg-subtle border border-control rounded-lg text-ink placeholder:text-ink-muted focus:bg-surface focus:border-accent transition-colors"
                   />
                   {isSearching && (
                     <Loader2
@@ -178,7 +168,7 @@ export function LocationChooserModal({
                   disabled={isLocating}
                   aria-label="Use my current GPS coordinates"
                   title="Detect GPS location"
-                  className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] border border-control bg-surface hover:border-accent text-ink hover:text-accent font-semibold text-xs rounded-lg transition-colors shrink-0 disabled:opacity-55"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 min-h-11 border border-control bg-surface hover:border-accent text-ink hover:text-accent font-semibold text-xs rounded-lg transition-colors shrink-0 disabled:opacity-55"
                 >
                   {isLocating ? (
                     <Loader2
@@ -203,103 +193,18 @@ export function LocationChooserModal({
               )}
             </div>
 
-            {/* Body: Search Results or 10 Curated Cities */}
             <div className="flex-1 overflow-y-auto p-5 space-y-5 vayu-scroll">
-              {query.trim().length >= 2 ? (
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-2.5">
-                    Search Results ({suggestions.length})
-                  </div>
-                  {suggestions.length > 0 ? (
-                    <ul
-                      id="modal-location-results"
-                      role="listbox"
-                      aria-label="Search result locations"
-                      className="space-y-1.5"
-                    >
-                      {suggestions.map((loc, idx) => {
-                        const active = Boolean(isCurrent(loc));
-                        const isHighlighted = idx === highlightedIndex;
-                        return (
-                          <li
-                            key={`${loc.lat}-${loc.lon}-${idx}`}
-                            id={`modal-location-option-${idx}`}
-                            role="option"
-                            aria-selected={isHighlighted}
-                            onClick={() => selectSuggestion(loc)}
-                            onMouseEnter={() => setHighlightedIndex(idx)}
-                            className={`p-3 min-h-[44px] rounded-lg border cursor-pointer flex items-center justify-between gap-3 transition-colors ${
-                              active
-                                ? "bg-accent-wash border-accent text-ink"
-                                : isHighlighted
-                                ? "bg-subtle border-control text-ink"
-                                : "bg-surface border-control text-ink-secondary hover:border-accent hover:text-ink"
-                            }`}
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <MapPin className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
-                              <span className="font-semibold text-ink text-sm truncate">{loc.name}</span>
-                              <span className="text-xs text-ink-muted truncate">
-                                ({loc.state}, India)
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-xs font-mono tabular-nums text-ink-muted">
-                                {loc.lat.toFixed(2)}°, {loc.lon.toFixed(2)}°
-                              </span>
-                              {active && (
-                                <Check className="w-4 h-4 text-accent" aria-hidden="true" />
-                              )}
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : !isSearching ? (
-                    <div
-                      role="status"
-                      aria-live="polite"
-                      className="text-xs text-ink-muted py-6 text-center"
-                    >
-                      No Indian cities matched &ldquo;{query.trim()}&rdquo;. Try another name.
-                    </div>
-                  ) : null}
-                </div>
-              ) : (
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-3">
-                    Curated Metropolitan Hubs (10 Cities)
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-2 gap-2">
-                    {CURATED_CITIES.map((city) => {
-                      const active = Boolean(isCurrent(city));
-                      return (
-                        <button
-                          key={city.name}
-                          type="button"
-                          onClick={() => selectSuggestion(city)}
-                          className={`p-3 min-h-[44px] rounded-lg border text-left flex items-center justify-between gap-2 transition-colors ${
-                            active
-                              ? "bg-accent-wash border-accent text-ink"
-                              : "bg-surface border-control hover:border-accent text-ink-secondary hover:text-ink"
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <div className="font-semibold text-sm text-ink truncate">{city.name}</div>
-                            <div className="text-xs text-ink-muted truncate">{city.state}</div>
-                          </div>
-                          {active && (
-                            <Check className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+              <LocationResultList
+                query={query}
+                suggestions={suggestions}
+                isSearching={isSearching}
+                highlightedIndex={highlightedIndex}
+                onHighlightIndex={setHighlightedIndex}
+                onSelect={selectSuggestion}
+                isCurrent={isCurrent}
+              />
             </div>
 
-            {/* Footer with Keyboard Shortcut Note */}
             <div className="px-5 py-3 bg-subtle border-t border-subtle flex items-center justify-between text-xs text-ink-muted">
               <span>
                 Press{" "}

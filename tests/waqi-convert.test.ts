@@ -1,8 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  epaAqiToPm25UgM3,
-  epaAqiToPm10UgM3,
-} from "@/lib/aqi/waqi-convert";
+import { epaAqiToPm25UgM3, epaAqiToPm10UgM3 } from "@/lib/aqi/waqi-convert";
 
 describe("US EPA AQI to Raw Concentration Inverse Interpolation", () => {
   // ─── PM2.5 Inversion ────────────────────────────────────────────────
