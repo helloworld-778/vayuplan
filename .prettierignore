@@ -5,3 +5,5 @@ dist
 public
 src/app/icon.png
 package-lock.json
+
+.vscode/

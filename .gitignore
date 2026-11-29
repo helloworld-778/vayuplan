@@ -34,3 +34,5 @@ yarn-error.log*
 # agent design tooling metadata
 .impeccable/
 docs/design-ref/
+
+.vscode/
